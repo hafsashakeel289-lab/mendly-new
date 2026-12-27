@@ -1,0 +1,6 @@
+{
+  "name": "Mendly",
+  "description": "AI assistant for US real estate agents on Telegram and WhatsApp. Drafts listings and follow-ups, finds files on your computer, and flags who to follow up with — nothing sends without your approval.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

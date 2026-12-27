@@ -1,0 +1,304 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  /* Brand palette */
+  --color-night: #0e2a20;
+  --color-forest: #224f3b;
+  --color-gold: #efb748;
+  --color-cream: #f9f4ee;
+  --color-sage: #dce5da;
+
+  /* Semantic tokens */
+  --color-background: var(--color-cream);
+  --color-foreground: var(--color-night);
+  --color-card: var(--color-cream);
+  --color-card-foreground: var(--color-night);
+  --color-popover: #ffffff;
+  --color-popover-foreground: var(--color-night);
+  --color-primary: var(--color-gold);
+  --color-primary-foreground: var(--color-night);
+  --color-secondary: var(--color-forest);
+  --color-secondary-foreground: var(--color-cream);
+  --color-muted: var(--color-sage);
+  --color-muted-foreground: #2e4a3d;
+  --color-accent: var(--color-sage);
+  --color-accent-foreground: var(--color-night);
+  --color-border: #c5d1c3;
+  --color-input: #b8c6b6;
+  --color-ring: var(--color-gold);
+
+  /* Fonts */
+  --font-heading: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fluid type scale (clamp) */
+  --text-display: clamp(2.5rem, 5vw, 4.25rem);
+  --text-h1: clamp(2.25rem, 4.2vw, 3.5rem);
+  --text-h2: clamp(1.75rem, 3.1vw, 2.75rem);
+  --text-h3: clamp(1.35rem, 2vw, 1.75rem);
+  --text-h4: clamp(1.125rem, 1.4vw, 1.25rem);
+  --text-body-lg: clamp(1.0625rem, 1.25vw, 1.1875rem);
+  --text-body: clamp(0.9375rem, 1vw, 1rem);
+  --text-label: clamp(0.8125rem, 0.9vw, 0.875rem);
+  --text-eyebrow: clamp(0.75rem, 0.85vw, 0.8125rem);
+
+  /* Spacing rhythm */
+  --spacing-section-sm: clamp(3.5rem, 6vw, 5rem);
+  --spacing-section-md: clamp(4.5rem, 8vw, 7rem);
+  --spacing-section-lg: clamp(5.5rem, 10vw, 9rem);
+  --spacing-container-x: clamp(1.25rem, 4vw, 3rem);
+  --spacing-stack-sm: 0.75rem;
+  --spacing-stack-md: 1.5rem;
+  --spacing-stack-lg: 2.5rem;
+
+  /* Radii: 16px and 24px core system */
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-md: 16px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Soft elevation shadows */
+  --shadow-soft-sm: 0 2px 10px -2px rgba(14, 42, 32, 0.06), 0 1px 3px 0 rgba(14, 42, 32, 0.04);
+  --shadow-soft-md: 0 10px 30px -10px rgba(14, 42, 32, 0.1), 0 4px 12px -4px rgba(14, 42, 32, 0.05);
+  --shadow-soft-lg: 0 24px 56px -18px rgba(14, 42, 32, 0.14), 0 8px 20px -8px rgba(14, 42, 32, 0.06);
+  --shadow-soft-dark: 0 24px 60px -20px rgba(4, 14, 10, 0.55), 0 6px 18px -6px rgba(4, 14, 10, 0.35);
+}
+
+html {
+  background-color: #0e2a20;
+  color: #0e2a20;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background-color: #f9f4ee;
+  color: #0e2a20;
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid #efb748;
+  outline-offset: 2px;
+}
+
+.section-dark {
+  background-color: #0e2a20;
+  color: #f9f4ee;
+}
+
+.section-forest {
+  background-color: #224f3b;
+  color: #f9f4ee;
+}
+
+.section-cream {
+  background-color: #f9f4ee;
+  color: #0e2a20;
+}
+
+.section-sage {
+  background-color: #dce5da;
+  color: #0e2a20;
+}
+
+/* Gentle animated state for the separate gold dot in the Mendly logo */
+@keyframes mendly-dot-settle {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.88;
+  }
+}
+
+.mendly-dot-animated {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mendly-dot-settle 3.2s ease-in-out infinite;
+}
+
+@keyframes accordion-down {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+    opacity: 1;
+  }
+  to {
+    height: 0;
+    opacity: 0;
+  }
+}
+
+.animate-accordion-down {
+  animation: accordion-down 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-accordion-up {
+  animation: accordion-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sheet-link-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sheet-link-stagger {
+  opacity: 0;
+  animation: sheet-link-enter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Problem section 3D flip cards (transform only, works on hover, focus & tap) */
+.flip-card-scene {
+  perspective: 1100px;
+}
+
+.flip-card-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flip-card-scene:hover .flip-card-inner,
+.flip-card-scene:focus-visible .flip-card-inner,
+.flip-card-scene[data-flipped='true'] .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-card-back {
+  transform: rotateY(180deg);
+}
+
+/* Bento card cursor-following gold border */
+.bento-glow-card {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.bento-glow-card::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: radial-gradient(
+    280px circle at var(--mx) var(--my),
+    rgba(239, 183, 72, 0.92),
+    rgba(239, 183, 72, 0.18) 42%,
+    transparent 70%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.bento-glow-card:hover::before,
+.bento-glow-card:focus-within::before {
+  opacity: 1;
+}
+
+/* Phone ↔ laptop subtle transfer loop (disabled automatically under prefers-reduced-motion) */
+@keyframes beam-travel {
+  0% {
+    stroke-dashoffset: 240;
+    opacity: 0.2;
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.25;
+  }
+}
+
+.computer-beam-animated {
+  stroke-dasharray: 240;
+  animation: beam-travel 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes file-return {
+  0%,
+  30% {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    opacity: 0;
+  }
+  44% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(-176px, -6px, 0) scale(1);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: translate3d(-184px, -2px, 0) scale(0.94);
+  }
+}
+
+.computer-file-animated {
+  animation: file-return 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}

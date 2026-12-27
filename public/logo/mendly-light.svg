@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 56" width="212" height="56" role="img" aria-label="mendly.">
+  <g id="mendly-wordmark" fill="#F9F4EE">
+    <text
+      x="2"
+      y="39"
+      fontFamily="Poppins, ui-sans-serif, system-ui, -apple-system, sans-serif"
+      fontSize="42"
+      fontWeight="700"
+      letterSpacing="-1.6"
+    >mendly</text>
+  </g>
+  <circle
+    id="mendly-dot"
+    class="mendly-dot"
+    cx="192"
+    cy="34"
+    r="6.2"
+    fill="#EFB748"
+  />
+</svg>
