@@ -6,7 +6,6 @@ import { DayTimelineSection } from '@/components/sections/day-timeline-section';
 import { FinalCtaSection } from '@/components/sections/final-cta-section';
 import { HomeFaqSection } from '@/components/sections/home-faq-section';
 import { HeroSection } from '@/components/sections/hero-section';
-import { IntegrationsStrip } from '@/components/sections/integrations-strip';
 import { LiveDemoSection } from '@/components/sections/live-demo-section';
 import { MendlyAgent } from '@/components/sections/mendly-agent';
 import { PlansSection } from '@/components/sections/plans-section';
@@ -72,10 +71,8 @@ export default function HomePage() {
             content={homeContent.hero}
             heroPhotos={heroPhotos}
             leadSources={siteContent.leadSources}
+            integrations={integrationsContent}
           />
-        </div>
-        <div className="relative z-10">
-          <IntegrationsStrip content={integrationsContent} />
         </div>
         <div data-agent-state="thinking" className="relative z-10">
           <LiveDemoSection content={demoContent} />

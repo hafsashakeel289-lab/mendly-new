@@ -18,12 +18,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { IntegrationsStrip } from '@/components/sections/integrations-strip';
+import type { IntegrationsContent } from '@/content/integrations';
 import type { HeroContent, LeadSourceIconKey, LeadSourceItem } from '@/types/content';
 
 interface HeroSectionProps {
   content: HeroContent;
   heroPhotos: string[];
   leadSources: LeadSourceItem[];
+  integrations: IntegrationsContent;
 }
 
 const PLACEHOLDER_SHADES = ['#14362A', '#194032', '#1C4737', '#133227', '#1A4435', '#15392C'];
@@ -108,6 +111,7 @@ export function HeroSection({
   content,
   heroPhotos,
   leadSources,
+  integrations,
 }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const wallParallaxRef = useRef<HTMLDivElement>(null);
@@ -313,7 +317,7 @@ export function HeroSection({
     <section
       ref={sectionRef}
       id="top"
-      className="relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-clip bg-[#0E2A20] px-[var(--spacing-container-x)] pb-24 pt-[88px] text-[#F9F4EE] sm:pb-8 sm:pt-[92px] [@media(max-height:799px)]:pb-[104px] [@media(max-height:799px)]:pt-[80px] sm:[@media(max-height:799px)]:pb-5"
+      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-clip bg-[#0E2A20] text-[#F9F4EE] lg:h-[100svh] lg:min-h-[620px]"
     >
       {/* Layer 2: Tilted photo wall in its own scroll parallax wrapper */}
       <div
@@ -345,13 +349,13 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Layer 3: Green-black gradient overlay (~70%, darkest behind text) + bottom fade */}
+      {/* Layer 3: Deep green gradient overlay (~70%, darkest behind text for WCAG AA) + bottom fade */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(8, 25, 18, 0.72) 0%, rgba(14, 42, 32, 0.65) 58%, rgba(14, 42, 32, 0.72) 100%)',
+            'radial-gradient(ellipse 68% 62% at 50% 45%, rgba(8, 25, 18, 0.78) 0%, rgba(14, 42, 32, 0.70) 58%, rgba(14, 42, 32, 0.74) 100%)',
         }}
       />
       <div
@@ -378,8 +382,9 @@ export function HeroSection({
         />
       </div>
 
-      {/* Layer 5: Centered content (max width 850px) */}
-      <div className="relative z-10 mx-auto w-full max-w-[850px] text-center">
+      {/* Layer 5: Centered content in the space above the bottom tools strip */}
+      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-[var(--spacing-container-x)] pb-4 pt-[84px] sm:pt-[90px] [@media(max-height:799px)]:pb-2 [@media(max-height:799px)]:pt-[76px]">
+        <div className="mx-auto w-full max-w-[850px] text-center">
         <p
           data-hero-enter=""
           className="text-[14px] font-medium leading-snug tracking-[0.01em] text-[#EFB748]"
@@ -472,9 +477,9 @@ export function HeroSection({
 
         <p
           data-hero-enter=""
-          className="mt-[14px] text-[13px] tracking-[0.01em] text-[#F9F4EE]/78 [@media(max-height:799px)]:mt-[10px]"
+          className="mt-[14px] text-center text-[13px] tracking-[0.01em] text-[#F9F4EE]/86 [@media(max-height:799px)]:mt-[10px]"
         >
-          7-day free trial · Nothing is sent without your approval
+          Nothing is sent without your approval
         </p>
 
         {/* Lead source strip */}
@@ -508,11 +513,15 @@ export function HeroSection({
             </div>
           </TooltipProvider>
 
-          <p className="text-[11px] tracking-[0.01em] text-[#F9F4EE]/65">
+          <p className="text-[11px] tracking-[0.01em] text-[#F9F4EE]/72">
             SMS on Growth and Team plans.
           </p>
         </div>
+        </div>
       </div>
+
+      {/* Slim tools logo marquee pinned inside the bottom of the hero */}
+      <IntegrationsStrip content={integrations} />
     </section>
   );
 }

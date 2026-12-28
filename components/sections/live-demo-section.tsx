@@ -28,11 +28,11 @@ const DynamicDemoCharts = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="grid min-h-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:flex-1 lg:gap-2.5"
+        className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1"
         aria-hidden="true"
       >
-        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[116px]" />
-        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[116px]" />
+        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[96px]" />
+        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[96px]" />
       </div>
     ),
   },
@@ -232,7 +232,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       ref={sectionRef}
       id="live-demo"
       aria-labelledby="live-demo-heading"
-      className="relative isolate z-10 flex w-full scroll-mt-[72px] flex-col items-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-4 text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-6 lg:h-[calc(100svh-76px)] lg:min-h-[480px] lg:py-4 lg:px-8 xl:px-[132px] [@media(max-height:749px)]:lg:py-2.5"
+      className="relative isolate z-10 flex min-h-[100svh] w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-[88px] text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-6 lg:h-[100svh] lg:min-h-[600px] lg:px-8 lg:pb-5 lg:pt-[88px] xl:px-[132px] [@media(max-height:749px)]:lg:pb-3.5 [@media(max-height:749px)]:lg:pt-[82px]"
     >
       {/* Soft ambient forest glow behind the glass frame */}
       <div
@@ -257,9 +257,9 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
         {content.title}
       </h2>
 
-      {/* c. Interactive glass frame — takes all remaining desktop height (min-height: 0) */}
+      {/* c. Interactive glass frame — grows to fill remaining viewport height */}
       <div
-        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-2.5 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-3 lg:min-h-0 lg:flex-1 [@media(max-height:749px)]:mt-[8px] [@media(max-height:749px)]:lg:p-2.5"
+        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-3 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-4 lg:min-h-0 lg:flex-1 [@media(max-height:749px)]:mt-[8px] [@media(max-height:749px)]:lg:p-3"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocused(true)}
@@ -303,7 +303,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-col gap-3 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-3 [@media(max-height:749px)]:lg:gap-2.5">
+        <div className="relative flex min-h-0 flex-col gap-5 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-[20px]">
           {/* Gold light beam connector (desktop horizontal beam) */}
           {beamKey > 0 && !prefersReduced ? (
             <motion.span
@@ -323,7 +323,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
             } min-h-0 w-full flex-col rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/90 lg:flex lg:h-full lg:w-[35%] lg:shrink-0`}
           >
             {/* Neutral Mendly chat header */}
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F9F4EE]/10 px-3 py-2 [@media(max-height:749px)]:py-1.5">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F9F4EE]/10 px-4 py-3">
               <div className="flex min-w-0 items-center gap-2">
                 <span
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/40 bg-[#14362A] text-[#EFB748]"
@@ -350,7 +350,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
 
             {/* Chat body: strictly current question, reply and buttons (no scrollbar) */}
             <div
-              className="flex min-h-0 flex-col justify-center gap-2.5 px-3 py-3 lg:flex-1 lg:py-2.5 [@media(max-height:749px)]:gap-2 [@media(max-height:749px)]:py-2"
+              className="flex min-h-0 flex-col justify-center gap-3 p-4 lg:flex-1"
               aria-live="polite"
             >
               <AnimatePresence mode="wait">
@@ -500,17 +500,13 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
               </AnimatePresence>
             </div>
 
-            {/* Compact scene status line */}
-            <div className="shrink-0 border-t border-[#F9F4EE]/10 px-3 py-1.5 text-[11px] leading-snug text-[#DCE5DA]/75">
-              {scene.caption}
-            </div>
           </div>
 
           {/* Right panel: Dashboard (65% on desktop; toggled via mobile tab below lg) */}
           <div
             className={`${
               mobilePanel === 'dashboard' ? 'flex' : 'hidden'
-            } relative min-h-0 w-full flex-col gap-2 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-2.5 sm:p-3 lg:flex lg:h-full lg:w-[65%] [@media(max-height:749px)]:lg:gap-1.5 [@media(max-height:749px)]:lg:p-2.5`}
+            } relative min-h-0 w-full flex-col gap-4 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-4 lg:flex lg:h-full lg:w-[65%]`}
           >
             {/* Top bar */}
             <div className="flex shrink-0 items-center justify-between gap-2">
@@ -556,8 +552,8 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
               ) : null}
             </AnimatePresence>
 
-            {/* 4 Compact Stat cards */}
-            <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:gap-2">
+            {/* 4 Stat cards — 16px gaps and 16px inner padding */}
+            <div className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4">
               {[
                 {
                   id: 'newLeads',
@@ -587,7 +583,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                 <Card
                   key={stat.id}
                   tone="dark"
-                  className={`rounded-[12px] border px-2.5 py-2 transition-all duration-500 [@media(max-height:749px)]:py-1.5 ${
+                  className={`rounded-[12px] border p-4 transition-all duration-500 ${
                     stat.glow
                       ? 'border-[#EFB748]/75 bg-[#173E2F] shadow-[0_0_24px_-6px_rgba(239,183,72,0.5)]'
                       : 'border-[#F9F4EE]/12 bg-[#123326]/90 shadow-none'
@@ -596,7 +592,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                   <p className="truncate text-[11px] leading-tight text-[#DCE5DA]/78">
                     {stat.label}
                   </p>
-                  <p className="mt-1 font-[family-name:var(--font-poppins)] text-[20px] font-bold leading-none [@media(max-height:749px)]:mt-0.5 [@media(max-height:749px)]:text-[18px]">
+                  <p className="mt-1 font-[family-name:var(--font-poppins)] text-[20px] font-bold leading-none [@media(max-height:749px)]:text-[18px]">
                     <StatValue
                       value={stat.value}
                       reducedMotion={prefersReduced}
@@ -606,14 +602,14 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
               ))}
             </div>
 
-            {/* Pipeline strip (counts on mobile, compact 1-line lead cards on sm+; 1 card per stage on short screens, 2 on taller desktop) */}
-            <div className="shrink-0 rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-2 [@media(max-height:749px)]:p-1.5">
-              <div className="mb-1.5 flex items-center justify-between [@media(max-height:749px)]:mb-1">
+            {/* Pipeline strip — 16px inner padding and 16px gaps */}
+            <div className="shrink-0 rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-4">
+              <div className="mb-2 flex items-center justify-between [@media(max-height:749px)]:mb-1.5">
                 <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-none text-[#F9F4EE]">
                   {content.dashboard.pipelineHeading}
                 </h4>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:gap-2">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {content.dashboard.stages.map((stage) => {
                   const count =
                     stage.id === 'new' && hasOmar
@@ -623,7 +619,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                   return (
                     <div
                       key={stage.id}
-                      className="rounded-[10px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-1.5"
+                      className="rounded-[10px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-4 [@media(max-height:749px)]:p-3"
                     >
                       <div className="flex items-center justify-between gap-1 text-[11px] leading-none">
                         <span className="font-medium text-[#DCE5DA]/85">

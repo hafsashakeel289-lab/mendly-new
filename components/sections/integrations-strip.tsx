@@ -9,7 +9,6 @@ import {
   SiWhatsapp,
 } from 'react-icons/si';
 import { useReducedMotion } from '@/components/motion/use-reduced-motion';
-import { Container } from '@/components/ui/container';
 import { Marquee } from '@/components/ui/marquee';
 import {
   Tooltip,
@@ -30,20 +29,20 @@ interface IntegrationsStripProps {
 function renderIntegrationLogo(logo: IntegrationLogoKey) {
   switch (logo) {
     case 'telegram':
-      return <SiTelegram className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />;
+      return <SiTelegram className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case 'whatsapp':
-      return <SiWhatsapp className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />;
+      return <SiWhatsapp className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case 'gmail':
-      return <SiGmail className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />;
+      return <SiGmail className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case 'google-calendar':
       return (
-        <SiGooglecalendar className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />
+        <SiGooglecalendar className="h-5 w-5 shrink-0" aria-hidden="true" />
       );
     case 'hubspot':
-      return <SiHubspot className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />;
+      return <SiHubspot className="h-5 w-5 shrink-0" aria-hidden="true" />;
     case 'salesforce':
       return (
-        <FaSalesforce className="h-8 w-auto shrink-0 sm:h-9" aria-hidden="true" />
+        <FaSalesforce className="h-5 w-auto shrink-0" aria-hidden="true" />
       );
     case 'pipedrive':
       // Official Pipedrive icon is not included in react-icons; rendered as text only.
@@ -65,14 +64,14 @@ function IntegrationMark({
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-1 text-[#F9F4EE]/55 transition-colors duration-200 hover:text-[#F9F4EE] focus-visible:text-[#F9F4EE] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748]"
+          className="inline-flex h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-1 text-[#F9F4EE]/70 transition-colors duration-200 hover:text-[#F9F4EE] focus-visible:text-[#F9F4EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
         >
           {icon}
-          <span className="font-[family-name:var(--font-poppins)] text-base font-medium tracking-[-0.01em]">
+          <span className="font-[family-name:var(--font-poppins)] text-[13px] font-medium leading-none tracking-[-0.01em]">
             {item.name}
           </span>
           {item.status === 'comingSoon' ? (
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#EFB748]/85">
+            <span className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-[#EFB748]/90">
               {soonLabel}
             </span>
           ) : null}
@@ -87,6 +86,10 @@ function IntegrationMark({
   );
 }
 
+/**
+ * Slim transparent tools marquee integrated at the bottom of the hero (64–72px high).
+ * No pause button; pauses on hover and stays still under prefers-reduced-motion.
+ */
 export function IntegrationsStrip({ content }: IntegrationsStripProps) {
   const prefersReduced = useReducedMotion();
 
@@ -101,51 +104,43 @@ export function IntegrationsStrip({ content }: IntegrationsStripProps) {
   const title = hasComingSoon ? content.titleComingSoon : content.titleLive;
 
   return (
-    <section
+    <div
       id="integrations"
       aria-labelledby="integrations-heading"
-      className="relative z-10 border-y border-[#F9F4EE]/10 bg-[#0A1F17] py-14 text-[#F9F4EE] sm:py-16"
+      className="relative z-10 flex h-[68px] max-h-[72px] min-h-[64px] w-full shrink-0 flex-col items-center justify-center gap-1.5 border-t border-[#F9F4EE]/12 bg-transparent px-4 text-[#F9F4EE] [@media(max-height:799px)]:h-[64px]"
     >
       <TooltipProvider delayDuration={120}>
-        <Container>
-          <div className="mb-8 flex flex-col items-center justify-center gap-3 sm:mb-10">
-            <h2
-              id="integrations-heading"
-              className="text-center text-xs font-medium uppercase tracking-[0.14em] text-[#F9F4EE]/72"
-            >
-              {title}
-            </h2>
-          </div>
-        </Container>
+        <p
+          id="integrations-heading"
+          className="text-center text-[12px] font-medium uppercase leading-none tracking-[0.12em] text-[#F9F4EE]/76"
+        >
+          {title}
+        </p>
 
         {prefersReduced ? (
-          <Container>
-            <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-5">
-              {visibleItems.map((item) => (
-                <IntegrationMark
-                  key={item.id}
-                  item={item}
-                  soonLabel={content.soonLabel}
-                />
-              ))}
-            </div>
-          </Container>
+          <div className="flex max-w-full items-center justify-center gap-x-6 overflow-x-auto px-2">
+            {visibleItems.map((item) => (
+              <IntegrationMark
+                key={item.id}
+                item={item}
+                soonLabel={content.soonLabel}
+              />
+            ))}
+          </div>
         ) : (
-          <div className="relative mx-auto max-w-[1920px] overflow-hidden">
-            {/* Soft left and right edge fades */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#0A1F17] to-transparent sm:w-28"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#0A1F17] to-transparent sm:w-28"
-            />
-
+          <div
+            className="relative mx-auto w-full max-w-[1440px] overflow-hidden"
+            style={{
+              maskImage:
+                'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+              WebkitMaskImage:
+                'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+            }}
+          >
             <Marquee
               pauseOnHover
-              repeat={3}
-              className="p-0 [--duration:40s] [--gap:3.25rem] sm:[--gap:4rem]"
+              repeat={4}
+              className="p-0 [--duration:42s] [--gap:2.5rem] sm:[--gap:3.25rem]"
             >
               {visibleItems.map((item) => (
                 <IntegrationMark
@@ -158,6 +153,6 @@ export function IntegrationsStrip({ content }: IntegrationsStripProps) {
           </div>
         )}
       </TooltipProvider>
-    </section>
+    </div>
   );
 }

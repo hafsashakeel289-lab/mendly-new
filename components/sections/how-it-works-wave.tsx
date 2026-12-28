@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Monitor } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   gsap,
   registerGsapPlugins,
@@ -27,7 +27,6 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const goldPathRef = useRef<SVGPathElement>(null);
   const tipDotRef = useRef<SVGGElement>(null);
-  const desktopPanelRef = useRef<HTMLDivElement>(null);
 
   const mobileListRef = useRef<HTMLOListElement>(null);
   const mobileLineRef = useRef<HTMLDivElement>(null);
@@ -55,7 +54,6 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       );
       const goldPath = goldPathRef.current;
       const tipDot = tipDotRef.current;
-      const panel = desktopPanelRef.current;
 
       // Reduced motion: show finished diagram with zero animation or pinning
       if (prefersReduced) {
@@ -70,16 +68,13 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
             backgroundColor: '#224F3B',
             borderColor: '#224F3B',
             color: '#F9F4EE',
-            boxShadow: idx === 4 ? ACTIVE_RING_SHADOW : NO_RING_SHADOW,
+            boxShadow: idx === activeStep ? ACTIVE_RING_SHADOW : NO_RING_SHADOW,
             scale: 1,
           });
         });
         copyEls.forEach((copy) => {
           gsap.set(copy, { opacity: 1, y: 0 });
         });
-        if (panel) {
-          gsap.set(panel, { opacity: 1, y: 0 });
-        }
         if (mobileLineRef.current) {
           gsap.set(mobileLineRef.current, {
             scaleY: 1,
@@ -93,11 +88,11 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
 
       // Desktop pinned wave: >= 900px width AND >= 650px height
       mm.add('(min-width: 900px) and (min-height: 650px)', () => {
-        if (!goldPath || !tipDot || !panel || circleEls.length < 5) {
+        if (!goldPath || !tipDot || circleEls.length < 5) {
           return;
         }
 
-        // Initial resting state: step 1 active, steps 2–5 pale & text hidden, line undrawn, panel hidden
+        // Initial resting state: step 1 active, steps 2–5 pale & text hidden, line undrawn
         gsap.set(goldPath, { drawSVG: '0%' });
         gsap.set(tipDot, {
           opacity: 0,
@@ -139,8 +134,6 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
           });
         });
 
-        gsap.set(panel, { opacity: 0, y: 24 });
-
         // Timeline: 5 steps (~60vh scroll each -> 300% total)
         const tl = gsap.timeline({
           scrollTrigger: {
@@ -154,8 +147,8 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
             onUpdate: (self) => {
               const p = self.progress;
               let idx = 0;
-              if (p >= 0.76) idx = 4;
-              else if (p >= 0.56) idx = 3;
+              if (p >= 0.78) idx = 4;
+              else if (p >= 0.57) idx = 3;
               else if (p >= 0.36) idx = 2;
               else if (p >= 0.16) idx = 1;
               setActiveStep((prev) => (prev === idx ? prev : idx));
@@ -260,16 +253,9 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
           }
         });
 
-        // Fade out tip dot gently, then rise the bottom computer assistant panel
+        // Fade out tip dot gently, then hold briefly before unpinning
         tl.to(tipDot, { opacity: 0, duration: 0.18, ease: 'power1.out' }, 3.92);
-        tl.to(
-          panel,
-          { opacity: 1, y: 0, duration: 0.48, ease: 'power2.out' },
-          4.02,
-        );
-
-        // Short hold after panel settles before unpinning (total duration = 5.0)
-        tl.to({}, { duration: 0.5 }, 4.5);
+        tl.to({}, { duration: 0.55 }, 4.05);
 
         return () => {
           desktopTriggerRef.current = null;
@@ -330,10 +316,13 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
   const handleStepClick = (index: number) => {
     const st = desktopTriggerRef.current;
     if (st) {
-      // Exact timeline positions: step 1 = 0, step 2 = 1/5, step 3 = 2/5, step 4 = 3/5, step 5 = 4/5
-      const targetProgress = index / 5;
+      // Exact timeline positions across the 5 steps
+      const targetProgress = index === 0 ? 0 : Math.min(0.9, index * 0.21);
       const targetY = st.start + (st.end - st.start) * targetProgress;
-      window.scrollTo({ top: targetY, behavior: prefersReduced ? 'auto' : 'smooth' });
+      window.scrollTo({
+        top: targetY,
+        behavior: prefersReduced ? 'auto' : 'smooth',
+      });
       setActiveStep(index);
       return;
     }
@@ -351,14 +340,16 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     setActiveStep(index);
   };
 
+  const currentStep = content.steps[activeStep] ?? content.steps[0];
+
   return (
     <section
       ref={sectionRef}
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="relative isolate flex w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#F9F4EE] px-5 pb-24 pt-14 text-[#0E2A20] sm:scroll-mt-[76px] sm:px-8 [@media(min-width:900px)_and_(min-height:650px)]:h-[calc(100svh-76px)] [@media(min-width:900px)_and_(min-height:650px)]:py-5 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:py-3"
+      className="relative isolate flex w-full scroll-mt-[72px] flex-col items-center overflow-x-clip bg-[#F9F4EE] px-5 pb-24 pt-10 text-[#0E2A20] sm:scroll-mt-[76px] sm:px-8 [@media(min-width:900px)_and_(min-height:650px)]:h-[calc(100svh-76px)] [@media(min-width:900px)_and_(min-height:650px)]:justify-between [@media(min-width:900px)_and_(min-height:650px)]:pb-6 [@media(min-width:900px)_and_(min-height:650px)]:pt-[32px] [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:pb-4 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:pt-[28px]"
     >
-      {/* Centered Header */}
+      {/* Header anchored ~32px below the top on desktop */}
       <div className="mx-auto max-w-2xl shrink-0 text-center">
         <h2
           id="how-it-works-heading"
@@ -366,13 +357,13 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         >
           {content.title}
         </h2>
-        <p className="mt-2 text-[15px] leading-[1.5] text-[#224F3B] sm:text-[16px] [@media(min-width:900px)_and_(max-height:749px)]:mt-1 [@media(min-width:900px)_and_(max-height:749px)]:text-[15px]">
+        <p className="mt-1.5 text-[15px] leading-[1.45] text-[#224F3B] sm:text-[16px] [@media(min-width:900px)_and_(max-height:749px)]:mt-1 [@media(min-width:900px)_and_(max-height:749px)]:text-[14.5px]">
           {content.line}
         </p>
       </div>
 
       {/* DESKTOP 5-STEP WAVE (>= 900px width AND >= 650px height) */}
-      <div className="mt-5 hidden w-full max-w-[1120px] shrink-0 [@media(min-width:900px)_and_(min-height:650px)]:block [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:mt-3 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:max-w-[940px]">
+      <div className="mt-3 hidden w-full max-w-[1120px] shrink-0 [@media(min-width:900px)_and_(min-height:650px)]:block [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:mt-2 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:max-w-[900px]">
         <div className="relative aspect-[1100/340] w-full">
           {/* Smooth SVG curve: wide sage track + thinner gold line + glowing tip dot */}
           <svg
@@ -459,31 +450,52 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         </div>
       </div>
 
-      {/* Desktop bottom dark panel (rises in after step 5) */}
+      {/* Desktop bottom active-step detail card: max 960px, fixed ~120px height, #14362A, cream text */}
       <div
-        ref={desktopPanelRef}
-        className="mt-5 hidden w-full max-w-[920px] shrink-0 rounded-[20px] border border-[#0E2A20]/10 bg-[#0E2A20] px-7 py-4.5 text-[#F9F4EE] shadow-[var(--shadow-soft-md)] [@media(min-width:900px)_and_(min-height:650px)]:block [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:mt-3 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:px-6 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:py-3.5"
+        aria-live="polite"
+        className="mt-3 hidden h-[120px] w-full max-w-[960px] shrink-0 overflow-hidden rounded-[20px] border border-[#0E2A20]/10 bg-[#14362A] px-7 text-[#F9F4EE] shadow-[var(--shadow-soft-md)] [@media(min-width:900px)_and_(min-height:650px)]:flex [@media(min-width:900px)_and_(min-height:650px)]:items-center [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:mt-2 [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:h-[112px] [@media(min-width:900px)_and_(min-height:650px)_and_(max-height:749px)]:px-6"
       >
-        <div className="flex items-start gap-4">
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#EFB748]/35 bg-[#14362A] text-[#EFB748]"
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentStep.number}
+            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+            transition={
+              prefersReduced
+                ? { duration: 0 }
+                : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="flex w-full items-center gap-5"
           >
-            <Monitor className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="font-[family-name:var(--font-poppins)] text-[16px] font-semibold leading-snug text-[#F9F4EE] [@media(max-height:749px)]:text-[15px]">
-              {content.panel.title}
-            </h3>
-            <p className="mt-1 text-[13.5px] leading-[1.5] text-[#DCE5DA]/88 [@media(max-height:749px)]:text-[13px]">
-              {content.panel.text}
-            </p>
-          </div>
-        </div>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/55 bg-[#0E2A20] font-[family-name:var(--font-poppins)] text-[18px] font-bold tabular-nums text-[#EFB748]">
+              {currentStep.number}
+            </span>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h3 className="font-[family-name:var(--font-poppins)] text-[18px] font-semibold leading-tight text-[#F9F4EE] [@media(max-height:749px)]:text-[17px]">
+                  {currentStep.title}
+                </h3>
+                <p className="text-[13px] text-[#EFB748]">
+                  <span className="font-semibold uppercase tracking-[0.08em]">
+                    {content.exampleLabel}:
+                  </span>{' '}
+                  <span className="text-[#F9F4EE]/92">
+                    {currentStep.example}
+                  </span>
+                </p>
+              </div>
+              <p className="mt-1.5 text-[14.5px] leading-[1.45] text-[#DCE5DA]/90 [@media(max-height:749px)]:mt-1 [@media(max-height:749px)]:text-[13.5px]">
+                {currentStep.detail}
+              </p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* MOBILE & SHORT SCREENS (< 900px width OR < 650px height): NO pinning, vertical line fills on scroll */}
-      <div className="mt-10 w-full max-w-[540px] [@media(min-width:900px)_and_(min-height:650px)]:hidden">
+      {/* MOBILE & SHORT SCREENS (< 900px width OR < 650px height): NO pinning, each detail directly under its step */}
+      <div className="mt-8 w-full max-w-[540px] [@media(min-width:900px)_and_(min-height:650px)]:hidden">
         <div className="relative">
           {/* Base sage vertical rail */}
           <div
@@ -520,38 +532,31 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
                   >
                     {step.number}
                   </button>
-                  <div className="pt-1">
+                  <div className="min-w-0 flex-1 pt-0.5">
                     <h3 className="font-[family-name:var(--font-poppins)] text-[17px] font-semibold leading-snug text-[#0E2A20]">
                       {step.title}
                     </h3>
-                    <p className="mt-1 text-[14.5px] leading-[1.55] text-[#224F3B]">
+                    <p className="mt-1 text-[14.5px] leading-[1.5] text-[#224F3B]">
                       {step.description}
                     </p>
+                    <div className="mt-2.5 rounded-[14px] border border-[#0E2A20]/10 bg-[#14362A] p-3.5 text-[#F9F4EE]">
+                      <p className="text-[13.5px] leading-[1.5] text-[#DCE5DA]/92">
+                        {step.detail}
+                      </p>
+                      <p className="mt-1.5 text-[12.5px] leading-[1.45] text-[#EFB748]">
+                        <span className="font-semibold uppercase tracking-[0.06em]">
+                          {content.exampleLabel}:
+                        </span>{' '}
+                        <span className="text-[#F9F4EE]/92">
+                          {step.example}
+                        </span>
+                      </p>
+                    </div>
                   </div>
                 </li>
               );
             })}
           </ol>
-        </div>
-
-        {/* Mobile / short-screen dark bottom panel */}
-        <div className="mt-8 rounded-[20px] border border-[#0E2A20]/10 bg-[#0E2A20] p-5 text-[#F9F4EE] shadow-[var(--shadow-soft-md)]">
-          <div className="flex items-start gap-3.5">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#EFB748]/35 bg-[#14362A] text-[#EFB748]"
-            >
-              <Monitor className="h-5 w-5" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="font-[family-name:var(--font-poppins)] text-[16px] font-semibold leading-snug text-[#F9F4EE]">
-                {content.panel.title}
-              </h3>
-              <p className="mt-1.5 text-[14px] leading-[1.55] text-[#DCE5DA]/88">
-                {content.panel.text}
-              </p>
-            </div>
-          </div>
         </div>
       </div>
     </section>

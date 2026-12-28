@@ -2,9 +2,11 @@ export interface HowItWorksWaveStep {
   number: number;
   title: string;
   description: string;
+  detail: string;
+  example: string;
   /** Peak (high, text above circle) or trough (low, text below circle) */
   position: 'high' | 'low';
-  /** Coordinates in the shared 1100 x 320 SVG viewBox */
+  /** Coordinates in the shared 1100 x 340 SVG viewBox */
   x: number;
   y: number;
 }
@@ -12,11 +14,8 @@ export interface HowItWorksWaveStep {
 export interface HowItWorksWaveContent {
   title: string;
   line: string;
+  exampleLabel: string;
   steps: HowItWorksWaveStep[];
-  panel: {
-    title: string;
-    text: string;
-  };
 }
 
 export const HOW_IT_WORKS_VIEWBOX = {
@@ -35,11 +34,15 @@ export const HOW_IT_WORKS_WAVE_PATH =
 export const howItWorksWaveContent: HowItWorksWaveContent = {
   title: 'How it works',
   line: 'You stay in charge. Nothing is sent without your approval.',
+  exampleLabel: 'Example',
   steps: [
     {
       number: 1,
       title: 'Message',
       description: 'Text or voice on Telegram or WhatsApp.',
+      detail:
+        'Type or speak, as you would to an assistant. No forms or menus to learn.',
+      example: '"Who do I follow up today?"',
       position: 'high',
       x: 110,
       y: 140,
@@ -48,6 +51,9 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 2,
       title: 'Understand',
       description: 'Mendly picks the task and finds the details.',
+      detail:
+        'Mendly works out the task and looks for the details it needs in your client list and allowed folders.',
+      example: 'it finds the Oak Street notes.',
       position: 'low',
       x: 330,
       y: 206,
@@ -56,6 +62,9 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 3,
       title: 'Prepare',
       description: 'It drafts the reply, listing, report or file.',
+      detail:
+        'It drafts the reply, listing or report, or finds the file. Computer tasks need the desktop app and your computer on.',
+      example: 'a follow-up draft for Lena.',
       position: 'high',
       x: 550,
       y: 140,
@@ -64,6 +73,9 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 4,
       title: 'Approve',
       description: 'You check, edit and tap approve.',
+      detail:
+        'Read it, edit it or cancel it. Nothing is sent, deleted or spent without your OK.',
+      example: 'tap Approve.',
       position: 'low',
       x: 770,
       y: 206,
@@ -72,13 +84,12 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 5,
       title: 'Done',
       description: 'It is sent, saved and logged in your dashboard.',
+      detail:
+        'It is sent, saved and logged in your dashboard, so you can check what happened.',
+      example: 'the follow-up appears in your activity log.',
       position: 'high',
       x: 990,
       y: 140,
     },
   ],
-  panel: {
-    title: 'Your personal computer assistant, in every plan',
-    text: 'Ask from your phone to open or find a file, send it to someone, or run an approved action. It works through our desktop app, so your computer must be on. Only actions and folders you allow can be used.',
-  },
 };

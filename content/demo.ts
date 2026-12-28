@@ -52,7 +52,6 @@ export interface DemoSceneContent {
     name: string;
     note: string;
   };
-  caption: string;
 }
 
 export interface DemoContent {
@@ -223,7 +222,6 @@ export const demoContent: DemoContent = {
         name: 'Amira Malik',
         note: 'Asked about financing',
       },
-      caption: 'Hot leads and Follow-ups due glow gold as Amira Malik surfaces.',
     },
     {
       id: 'voice-note',
@@ -231,7 +229,6 @@ export const demoContent: DemoContent = {
       userMessage: 'Add Omar, 3 bed in Austin, budget $650K.',
       hasVoiceWaveform: true,
       mendlyReply: 'Added Omar to your leads.',
-      caption: 'Omar enters New, Fri rises 2 → 3, and Added by you rises 0 → 1.',
     },
     {
       id: 'follow-up',
@@ -245,14 +242,12 @@ export const demoContent: DemoContent = {
         editLabel: 'Edit',
         approvedReply: 'Sent after your approval.',
       },
-      caption: 'Approve is pressed inside the demo, dropping Follow-ups due from 5 to 4.',
     },
     {
       id: 'report',
       tabLabel: 'Report',
       userMessage: 'How are leads doing this week?',
       mendlyReply: '13 new leads this week. Website is your top source with 5.',
-      caption: 'Both charts highlight and Website lifts as your top lead source.',
     },
   ],
 };

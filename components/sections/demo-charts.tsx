@@ -126,10 +126,10 @@ export function DemoCharts({
   };
 
   return (
-    <div className="grid min-h-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:flex-1 lg:gap-2.5">
+    <div className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1">
       {/* Bar chart: new leads Mon–Fri */}
       <div
-        className={`flex min-h-0 flex-col rounded-[14px] border p-2.5 transition-colors duration-500 [@media(max-height:749px)]:p-2 ${
+        className={`flex min-h-0 flex-col rounded-[14px] border p-4 transition-colors duration-500 ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
@@ -150,7 +150,7 @@ export function DemoCharts({
 
         <ChartContainer
           config={barChartConfig}
-          className="h-[112px] w-full shrink-0 lg:h-full lg:min-h-[116px] lg:flex-1 lg:shrink [@media(max-height:749px)]:lg:min-h-[96px]"
+          className="h-[112px] w-full shrink-0 lg:h-full lg:min-h-[84px] lg:flex-1 lg:shrink"
           aria-label={useUpdatedData ? barSummaryUpdated : barSummaryBase}
         >
           <BarChart
@@ -201,7 +201,7 @@ export function DemoCharts({
 
       {/* Donut chart: lead sources */}
       <div
-        className={`flex min-h-0 flex-col rounded-[14px] border p-2.5 transition-colors duration-500 [@media(max-height:749px)]:p-2 ${
+        className={`flex min-h-0 flex-col rounded-[14px] border p-4 transition-colors duration-500 ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
@@ -220,7 +220,7 @@ export function DemoCharts({
           {useUpdatedData ? donutSummaryUpdated : donutSummaryBase}
         </p>
 
-        <div className="grid h-[112px] min-h-0 shrink-0 grid-cols-[108px_1fr] items-center gap-2 lg:h-full lg:min-h-[116px] lg:flex-1 lg:shrink lg:grid-cols-[minmax(96px,44%)_1fr] [@media(max-height:749px)]:lg:min-h-[96px]">
+        <div className="grid h-[112px] min-h-0 shrink-0 grid-cols-[108px_1fr] items-center gap-2 lg:h-full lg:min-h-[84px] lg:flex-1 lg:shrink lg:grid-cols-[minmax(96px,44%)_1fr]">
           <ChartContainer
             config={donutConfig}
             className="h-[112px] w-full lg:h-full"
