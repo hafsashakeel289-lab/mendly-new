@@ -4,7 +4,8 @@ const headerNavigation = [
   { label: 'How it works', href: '/#how-it-works' },
   { label: 'Features', href: '/#features' },
   { label: 'Pricing', href: '/pricing' },
-  { label: 'Trust', href: '/trust' },
+
+  { label: 'Blog', href: '/blog' },
 ];
 
 const footerColumns = [
@@ -15,6 +16,7 @@ const footerColumns = [
       { label: 'Features', href: '/#features' },
       { label: 'Pricing', href: '/pricing' },
       { label: 'Free trial', href: '/start' },
+
     ],
   },
   {
@@ -23,7 +25,8 @@ const footerColumns = [
       { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' },
       { label: 'FAQ', href: '/faq' },
-      { label: 'Trust', href: '/trust' },
+      { label: 'Blog', href: '/blog' },
+      
     ],
   },
   {

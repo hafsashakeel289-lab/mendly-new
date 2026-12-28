@@ -53,6 +53,18 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // async redirects() {
+  //   return [
+  //     {
+  //       source: '/trust',
+  //       destination: '/features',
+  //       permanent: true,
+  //     },
+  //   ];
+  // },
+  async redirects() {
+    return [{ source: "/trust", destination: "/features", permanent: true }];
+  },
   webpack: (config, { dev }) => {
     if (dev && process.env.DISABLE_HMR === 'true') {
       config.watchOptions = {
