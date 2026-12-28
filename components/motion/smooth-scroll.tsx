@@ -36,7 +36,31 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
+    let disposed = false;
+    let refreshTimer: number | undefined;
+    const scheduleRefresh = () => {
+      if (disposed) return;
+      if (refreshTimer !== undefined) {
+        window.clearTimeout(refreshTimer);
+      }
+      refreshTimer = window.setTimeout(() => {
+        if (!disposed) {
+          ScrollTrigger.refresh();
+        }
+      }, 80);
+    };
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(scheduleRefresh);
+    }
+    window.addEventListener('load', scheduleRefresh);
+
     return () => {
+      disposed = true;
+      if (refreshTimer !== undefined) {
+        window.clearTimeout(refreshTimer);
+      }
+      window.removeEventListener('load', scheduleRefresh);
       gsap.ticker.remove(onTick);
       lenis.off('scroll', onScroll);
       lenis.destroy();

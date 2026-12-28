@@ -23,6 +23,8 @@ interface HeroSectionProps {
 
 export function HeroSection({ content }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const heroContentRef = useRef<HTMLDivElement>(null);
+  const particlesParallaxRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const boxRef = useRef<SVGSVGElement>(null);
   const prefersReduced = useReducedMotion();
@@ -40,14 +42,18 @@ export function HeroSection({ content }: HeroSectionProps) {
     'idle',
   );
 
-  // SplitText headline rise + DrawSVG corner-handle box around "by text or voice"
+  // Entrance: masked SplitText word rise + DrawSVG box (power3.out, no bounce).
+  // Scroll: separate wrappers so no two animations ever share the same element.
   useGSAP(
     () => {
       registerGsapPlugins();
-      if (prefersReduced || !headingRef.current) {
+      if (prefersReduced || !sectionRef.current || !headingRef.current) {
         return;
       }
 
+      const mm = gsap.matchMedia();
+
+      // 1) Calm entrance (all viewports with motion enabled)
       const splitTargets =
         headingRef.current.querySelectorAll<HTMLElement>('[data-split-part]');
       const splits: SplitText[] = [];
@@ -56,20 +62,21 @@ export function HeroSection({ content }: HeroSectionProps) {
       splitTargets.forEach((node) => {
         const s = SplitText.create(node, {
           type: 'words',
+          mask: 'words',
           wordsClass: 'inline-block will-change-transform',
         });
         splits.push(s);
         words.push(...s.words);
       });
 
-      const tl = gsap.timeline({ delay: 0.08 });
+      const introTl = gsap.timeline({ delay: 0.08 });
 
       if (words.length > 0) {
-        tl.from(words, {
-          y: 12,
-          duration: 0.5,
+        introTl.from(words, {
+          yPercent: 108,
+          duration: 0.76,
           ease: 'power3.out',
-          stagger: 0.03,
+          stagger: 0.04,
           clearProps: 'transform',
         });
       }
@@ -79,36 +86,87 @@ export function HeroSection({ content }: HeroSectionProps) {
         const handles = boxRef.current.querySelectorAll('[data-box-handle]');
 
         if (rect) {
-          tl.from(
+          introTl.from(
             rect,
             {
               drawSVG: '0%',
-              duration: 0.62,
-              ease: 'power2.inOut',
+              duration: 0.72,
+              ease: 'power3.out',
             },
-            '-=0.22',
+            '-=0.3',
           );
         }
 
         if (handles.length > 0) {
-          tl.from(
+          introTl.from(
             handles,
             {
-              scale: 0,
+              scale: 0.5,
               opacity: 0,
-              duration: 0.28,
+              duration: 0.34,
               stagger: 0.04,
-              ease: 'back.out(2)',
+              ease: 'power3.out',
               transformOrigin: 'center center',
             },
-            '-=0.25',
+            '-=0.28',
           );
         }
       }
 
+      // 2) Desktop scroll choreography: gentle scale/fade on content wrapper + slower particle drift on separate wrapper
+      mm.add('(min-width: 768px)', () => {
+        const cleanups: Array<() => void> = [];
+
+        if (heroContentRef.current) {
+          const contentTween = gsap.to(heroContentRef.current, {
+            scale: 0.94,
+            opacity: 0.32,
+            y: 44,
+            ease: 'none',
+            transformOrigin: 'center top',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+          cleanups.push(() => {
+            contentTween.scrollTrigger?.kill();
+            contentTween.kill();
+            gsap.set(heroContentRef.current, { clearProps: 'transform,opacity' });
+          });
+        }
+
+        if (particlesParallaxRef.current) {
+          const particleTween = gsap.to(particlesParallaxRef.current, {
+            y: 56,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          });
+          cleanups.push(() => {
+            particleTween.scrollTrigger?.kill();
+            particleTween.kill();
+            gsap.set(particlesParallaxRef.current, { clearProps: 'transform' });
+          });
+        }
+
+        return () => {
+          cleanups.forEach((fn) => fn());
+        };
+      });
+
       return () => {
-        tl.kill();
+        introTl.kill();
         splits.forEach((s) => s.revert());
+        mm.revert();
       };
     },
     { scope: sectionRef, dependencies: [prefersReduced] },
@@ -178,7 +236,7 @@ export function HeroSection({ content }: HeroSectionProps) {
     <section
       ref={sectionRef}
       id="top"
-      className="relative isolate overflow-x-clip bg-[#0E2A20] pb-20 pt-28 text-[#F9F4EE] sm:pb-24 sm:pt-32 lg:pb-28 lg:pt-36"
+      className="relative isolate overflow-clip bg-[#0E2A20] pb-20 pt-28 text-[#F9F4EE] sm:pb-24 sm:pt-32 lg:pb-28 lg:pt-36"
     >
       {/* Soft gold and green radial glow */}
       <div
@@ -190,10 +248,17 @@ export function HeroSection({ content }: HeroSectionProps) {
         }}
       />
 
-      {/* Slow drifting particles (off when prefers-reduced-motion) */}
-      <HeroParticles />
+      {/* Slow drifting particles inside dedicated parallax wrapper */}
+      <div
+        ref={particlesParallaxRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 will-change-transform"
+      >
+        <HeroParticles />
+      </div>
 
-      <Container className="relative z-10">
+      <div ref={heroContentRef} className="relative z-10 will-change-transform">
+      <Container>
         <div className="mx-auto max-w-4xl text-center">
           <Eyebrow tone="dark">{content.eyebrow}</Eyebrow>
 
@@ -383,6 +448,7 @@ export function HeroSection({ content }: HeroSectionProps) {
           </div>
         </div>
       </Container>
+      </div>
     </section>
   );
 }

@@ -1,28 +1,20 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
-import { Check, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   registerGsapPlugins,
   ScrollTrigger,
 } from '@/components/motion/gsap-register';
 import { useReducedMotion } from '@/components/motion/use-reduced-motion';
-import type { AgentTarget } from '@/components/three/agent-canvas';
+import {
+  SparklesIcon,
+  type SparklesIconHandle,
+} from '@/components/ui/sparkles';
 import { agentContent, type AgentState } from '@/content/agent';
 
-const DynamicAgentCanvas = dynamic(
-  () => import('@/components/three/agent-canvas').then((m) => m.AgentCanvas),
-  { ssr: false },
-);
-
-interface CapabilityState {
-  ready: boolean;
-  use3d: boolean;
-  isSoftwareGl: boolean;
-}
-
-const DEFAULT_STATES: AgentState[] = [
+const VALID_STATES: AgentState[] = [
   'hello',
   'listening',
   'thinking',
@@ -32,29 +24,75 @@ const DEFAULT_STATES: AgentState[] = [
   'locked',
 ];
 
+const BUBBLE_DURATION_MS = 4000;
+const SPARKLE_RESET_MS = 3100;
+
 function isAgentState(value: string | undefined): value is AgentState {
-  return Boolean(value && DEFAULT_STATES.includes(value as AgentState));
+  return Boolean(value && VALID_STATES.includes(value as AgentState));
 }
 
 export function MendlyAgent() {
   const prefersReduced = useReducedMotion();
   const [hidden, setHidden] = useState(false);
-  const [deferredReady, setDeferredReady] = useState(false);
-  const [tabHidden, setTabHidden] = useState(false);
+  const [ready, setReady] = useState(false);
   const [activeState, setActiveState] = useState<AgentState>('hello');
-  const [capability, setCapability] = useState<CapabilityState>({
-    ready: false,
-    use3d: false,
-    isSoftwareGl: false,
-  });
+  const [bubbleVisible, setBubbleVisible] = useState(false);
 
-  const targetRef = useRef<AgentTarget>({
-    x: agentContent.states.hello.anchorOffsetX,
-    y: agentContent.states.hello.anchorOffsetY,
-    pointerX: 0,
-    pointerY: 0,
-  });
+  const iconRef = useRef<SparklesIconHandle>(null);
+  const bubbleTimerRef = useRef<number | null>(null);
+  const sparkleResetTimerRef = useRef<number | null>(null);
+  const activeStateRef = useRef<AgentState>('hello');
 
+  const clearTimers = useCallback(() => {
+    if (bubbleTimerRef.current !== null) {
+      window.clearTimeout(bubbleTimerRef.current);
+      bubbleTimerRef.current = null;
+    }
+    if (sparkleResetTimerRef.current !== null) {
+      window.clearTimeout(sparkleResetTimerRef.current);
+      sparkleResetTimerRef.current = null;
+    }
+  }, []);
+
+  const playSparkleOnce = useCallback(() => {
+    if (prefersReduced) {
+      return;
+    }
+    iconRef.current?.startAnimation();
+    if (sparkleResetTimerRef.current !== null) {
+      window.clearTimeout(sparkleResetTimerRef.current);
+    }
+    sparkleResetTimerRef.current = window.setTimeout(() => {
+      iconRef.current?.stopAnimation();
+      sparkleResetTimerRef.current = null;
+    }, SPARKLE_RESET_MS);
+  }, [prefersReduced]);
+
+  const showBubbleTemporarily = useCallback(() => {
+    setBubbleVisible(true);
+    if (bubbleTimerRef.current !== null) {
+      window.clearTimeout(bubbleTimerRef.current);
+    }
+    bubbleTimerRef.current = window.setTimeout(() => {
+      setBubbleVisible(false);
+      bubbleTimerRef.current = null;
+    }, BUBBLE_DURATION_MS);
+  }, []);
+
+  const triggerSectionState = useCallback(
+    (nextState: AgentState) => {
+      if (activeStateRef.current === nextState) {
+        return;
+      }
+      activeStateRef.current = nextState;
+      setActiveState(nextState);
+      playSparkleOnce();
+      showBubbleTemporarily();
+    },
+    [playSparkleOnce, showBubbleTemporarily],
+  );
+
+  // Restore saved visibility preference after mount (non-blocking)
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
@@ -64,93 +102,49 @@ export function MendlyAgent() {
       } catch {
         // Ignore storage errors in restricted contexts
       }
-      setDeferredReady(true);
-    }, 450);
+      setReady(true);
+    }, 250);
 
     return () => {
       window.clearTimeout(timer);
     };
   }, []);
 
+  // Show the initial greeting bubble once when revealed, then hide after 4 seconds
   useEffect(() => {
-    if (!deferredReady) return;
-
-    const rafId = window.requestAnimationFrame(() => {
-      const isPhone = window.innerWidth < 768;
-      const cores = navigator.hardwareConcurrency ?? 4;
-      const isWeakDevice = cores <= 2;
-
-      if (prefersReduced || isPhone || isWeakDevice) {
-        setCapability({ ready: true, use3d: false, isSoftwareGl: false });
-        return;
-      }
-
-      try {
-        const probe = document.createElement('canvas');
-        const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-        if (!gl) {
-          setCapability({ ready: true, use3d: false, isSoftwareGl: false });
-          return;
-        }
-        const ext = gl.getExtension('WEBGL_debug_renderer_info');
-        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-        const gpu = String(gl.getParameter(param) || '');
-        const isSoftwareGl =
-          /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-        gl.getExtension('WEBGL_lose_context')?.loseContext();
-        setCapability({ ready: true, use3d: true, isSoftwareGl });
-      } catch {
-        setCapability({ ready: true, use3d: false, isSoftwareGl: false });
-      }
-    });
+    if (!ready || hidden) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      showBubbleTemporarily();
+    }, 350);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+      clearTimers();
     };
-  }, [deferredReady, prefersReduced]);
+  }, [ready, hidden, showBubbleTemporarily, clearTimers]);
 
+  // Trigger sparkle once and show cream bubble for 4s when a new section enters view
   useEffect(() => {
-    const onVisibility = () => {
-      setTabHidden(document.hidden);
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (hidden || !capability.use3d || tabHidden) return;
-
-    const onPointerMove = (event: PointerEvent) => {
-      const nx = (event.clientX / window.innerWidth) * 2 - 1;
-      const ny = -((event.clientY / window.innerHeight) * 2 - 1);
-      targetRef.current.pointerX = nx;
-      targetRef.current.pointerY = ny;
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => {
-      window.removeEventListener('pointermove', onPointerMove);
-    };
-  }, [hidden, capability.use3d, tabHidden]);
-
-  useEffect(() => {
-    if (!deferredReady || hidden) return;
+    if (!ready || hidden) {
+      return;
+    }
 
     registerGsapPlugins();
     const anchors = Array.from(
       document.querySelectorAll<HTMLElement>('[data-agent-state]'),
     );
-    if (!anchors.length) return;
+    if (!anchors.length) {
+      return;
+    }
 
     const triggers = anchors.map((anchor) => {
       const stateName = anchor.dataset.agentState;
       const activate = () => {
-        if (!isAgentState(stateName)) return;
-        setActiveState(stateName);
-        targetRef.current.x = agentContent.states[stateName].anchorOffsetX;
-        targetRef.current.y = agentContent.states[stateName].anchorOffsetY;
+        if (isAgentState(stateName)) {
+          triggerSectionState(stateName);
+        }
       };
 
       return ScrollTrigger.create({
@@ -165,10 +159,21 @@ export function MendlyAgent() {
     return () => {
       triggers.forEach((st) => st.kill());
     };
-  }, [deferredReady, hidden]);
+  }, [ready, hidden, triggerSectionState]);
+
+  // Clean up any timers on unmount
+  useEffect(() => {
+    return () => {
+      clearTimers();
+    };
+  }, [clearTimers]);
 
   const toggleHidden = () => {
     const next = !hidden;
+    if (next) {
+      clearTimers();
+      setBubbleVisible(false);
+    }
     setHidden(next);
     try {
       window.localStorage.setItem(agentContent.storageKey, next ? '1' : '0');
@@ -177,84 +182,113 @@ export function MendlyAgent() {
     }
   };
 
-  if (!deferredReady) {
+  const handleIconClick = () => {
+    playSparkleOnce();
+    showBubbleTemporarily();
+  };
+
+  const handleIconEnterOrFocus = () => {
+    playSparkleOnce();
+  };
+
+  const handleIconLeaveOrBlur = () => {
+    if (prefersReduced) {
+      return;
+    }
+    if (sparkleResetTimerRef.current !== null) {
+      window.clearTimeout(sparkleResetTimerRef.current);
+      sparkleResetTimerRef.current = null;
+    }
+    iconRef.current?.stopAnimation();
+  };
+
+  if (!ready) {
     return null;
   }
 
   const copy = agentContent.states[activeState];
 
   return (
-    <>
+    <div className="pointer-events-none fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
       {!hidden ? (
-        <>
-          {capability.ready && capability.use3d ? (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none fixed inset-0 z-20"
-            >
-              <DynamicAgentCanvas
-                activeState={activeState}
-                paused={tabHidden}
-                isSoftwareGl={capability.isSoftwareGl}
-                targetRef={targetRef}
-              />
-            </div>
-          ) : (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none fixed bottom-16 right-6 z-20 flex h-8 w-8 items-center justify-center"
-            >
-              <span className="absolute inset-0 rounded-full bg-[#EFB748]/25" />
-              <span className="h-3.5 w-3.5 rounded-full bg-[#EFB748] shadow-[0_0_16px_rgba(239,183,72,0.75)]" />
-            </div>
-          )}
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed bottom-[4.75rem] right-24 z-30 hidden max-w-[230px] rounded-[16px] border border-[#EFB748]/35 bg-[#0E2A20]/94 px-3.5 py-2.5 text-xs leading-snug text-[#F9F4EE] shadow-[var(--shadow-soft-dark)] transition-opacity duration-300 md:block"
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={
+            prefersReduced
+              ? { duration: 0 }
+              : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+          }
+          className="flex flex-col items-end gap-2"
+        >
+          {/* Keep Hide Mendly control accessible right above the icon without moving the circle off bottom-6 right-6 */}
+          <button
+            type="button"
+            onClick={toggleHidden}
+            aria-pressed={hidden}
+            className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#F9F4EE]/18 bg-[#0E2A20]/88 px-2.5 py-1 text-[10px] font-medium text-[#F9F4EE]/88 shadow-[0_2px_10px_-2px_rgba(4,14,10,0.3)] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
           >
-            <div className="flex items-start gap-2">
-              {activeState === 'done' ? (
-                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EFB748]" />
-              ) : activeState === 'locked' ? (
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EFB748]" />
-              ) : (
-                <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#EFB748]" />
-              )}
-              <div>
-                <p>{copy.bubble}</p>
-                {activeState === 'waiting' ? (
-                  <div className="mt-2 rounded-[10px] border border-[#F9F4EE]/14 bg-[#123326] px-2.5 py-1.5 text-[11px] text-[#DCE5DA]">
-                    <p className="font-medium text-[#EFB748]">
-                      {agentContent.waitingCard.title}
-                    </p>
-                    <p>{agentContent.waitingCard.detail}</p>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={toggleHidden}
-        aria-pressed={hidden}
-        className="fixed bottom-4 right-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-[#F9F4EE]/20 bg-[#0E2A20]/92 px-3 py-1.5 text-[11px] font-medium text-[#F9F4EE] shadow-[var(--shadow-soft-sm)] transition-colors hover:border-[#EFB748]/60 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
-      >
-        {hidden ? (
-          <>
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{agentContent.showLabel}</span>
-          </>
-        ) : (
-          <>
-            <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+            <EyeOff className="h-3 w-3" aria-hidden="true" />
             <span>{agentContent.hideLabel}</span>
-          </>
-        )}
-      </button>
-    </>
+          </button>
+
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Small, cream, one-line bubble beside the icon; fades in and hides after 4s */}
+            <AnimatePresence mode="wait">
+              {bubbleVisible ? (
+                <motion.p
+                  key={activeState}
+                  aria-hidden="true"
+                  initial={
+                    prefersReduced ? { opacity: 1 } : { opacity: 0, x: 6 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={
+                    prefersReduced ? { opacity: 0 } : { opacity: 0, x: 4 }
+                  }
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="pointer-events-none max-w-[calc(100vw-112px)] truncate rounded-full border border-[#0E2A20]/12 bg-[#F9F4EE] px-3.5 py-2 text-xs font-medium leading-none text-[#0E2A20] shadow-[0_6px_18px_-6px_rgba(14,42,32,0.28)] sm:max-w-none sm:whitespace-nowrap"
+                >
+                  {copy.bubble}
+                </motion.p>
+              ) : null}
+            </AnimatePresence>
+
+            {/* 48px desktop (44px mobile) real button with Lucide Animated Sparkles icon */}
+            <button
+              type="button"
+              onClick={handleIconClick}
+              onMouseEnter={handleIconEnterOrFocus}
+              onMouseLeave={handleIconLeaveOrBlur}
+              onFocus={handleIconEnterOrFocus}
+              onBlur={handleIconLeaveOrBlur}
+              aria-label={agentContent.buttonLabel}
+              className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/35 bg-[#14362A] text-[#EFB748] shadow-[0_6px_18px_-6px_rgba(4,14,10,0.45)] transition-colors hover:border-[#EFB748]/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] sm:h-12 sm:w-12"
+            >
+              <SparklesIcon
+                ref={iconRef}
+                size={22}
+                aria-hidden="true"
+                className="flex h-[22px] w-[22px] items-center justify-center text-[#EFB748]"
+              />
+            </button>
+          </div>
+        </motion.div>
+      ) : (
+        <button
+          type="button"
+          onClick={toggleHidden}
+          aria-pressed={hidden}
+          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#F9F4EE]/20 bg-[#0E2A20]/92 px-3 py-1.5 text-[11px] font-medium text-[#F9F4EE] shadow-[var(--shadow-soft-sm)] transition-colors hover:border-[#EFB748]/60 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+        >
+          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{agentContent.showLabel}</span>
+        </button>
+      )}
+    </div>
   );
 }

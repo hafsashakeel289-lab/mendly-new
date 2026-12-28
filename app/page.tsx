@@ -5,6 +5,7 @@ import { ControlGateSection } from '@/components/sections/control-gate-section';
 import { DayTimelineSection } from '@/components/sections/day-timeline-section';
 import { FaqSection } from '@/components/sections/faq-section';
 import { FinalCtaSection } from '@/components/sections/final-cta-section';
+import { ConnectingThread } from '@/components/motion/connecting-thread';
 import { HeroSection } from '@/components/sections/hero-section';
 import { MendlyAgent } from '@/components/sections/mendly-agent';
 import { PricingSection } from '@/components/sections/pricing-section';
@@ -33,11 +34,15 @@ export default function HomePage() {
 
       <SiteHeader brandName={siteContent.brand.name} nav={siteContent.nav} />
 
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <div data-agent-state="hello">
+      <main id="main-content" tabIndex={-1} className="relative outline-none">
+        <ConnectingThread />
+        <div data-agent-state="hello" className="relative z-0">
           <HeroSection content={homeContent.hero} />
         </div>
-        <div data-agent-state="listening">
+        <div
+          data-agent-state="listening"
+          className="relative z-10 shadow-[0_-24px_64px_-24px_rgba(14,42,32,0.34)]"
+        >
           <WorkflowSection content={homeContent.workflow} />
         </div>
         <div data-agent-state="thinking">
