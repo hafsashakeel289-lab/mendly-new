@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useReducedMotion } from '@/components/motion/use-reduced-motion';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Container } from '@/components/ui/container';
 import { NumberTicker } from '@/components/ui/number-ticker';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { DemoContent, DemoSceneId } from '@/content/demo';
@@ -17,6 +16,7 @@ interface LiveDemoSectionProps {
 }
 
 type ScenePhase = 'me' | 'typing' | 'reply' | 'approve' | 'update';
+type MobilePanel = 'chat' | 'dashboard';
 
 const SCENE_DURATION_MS = 6200;
 
@@ -27,9 +27,12 @@ const DynamicDemoCharts = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-hidden="true">
-        <div className="h-[186px] rounded-[16px] border border-[#F9F4EE]/12 bg-[#123326]/70" />
-        <div className="h-[186px] rounded-[16px] border border-[#F9F4EE]/12 bg-[#123326]/70" />
+      <div
+        className="grid min-h-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:flex-1 lg:gap-2.5"
+        aria-hidden="true"
+      >
+        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[116px]" />
+        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[116px]" />
       </div>
     ),
   },
@@ -64,6 +67,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [phase, setPhase] = useState<ScenePhase>('update');
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('chat');
   const [inView, setInView] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const [autoplay, setAutoplay] = useState(true);
@@ -120,6 +124,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
     const scene = content.scenes[activeIndex];
     const startId = window.setTimeout(() => {
       setPhase('me');
+      setMobilePanel('chat');
 
       const t1 = window.setTimeout(() => {
         setPhase('typing');
@@ -137,6 +142,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
         const t4 = window.setTimeout(() => {
           setBeamKey((k) => k + 1);
           setPhase('update');
+          setMobilePanel('dashboard');
         }, 2800);
 
         timersRef.current.push(t1, t2, t3, t4);
@@ -144,6 +150,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
         const t3 = window.setTimeout(() => {
           setBeamKey((k) => k + 1);
           setPhase('update');
+          setMobilePanel('dashboard');
         }, 1950);
 
         timersRef.current.push(t1, t2, t3);
@@ -166,6 +173,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
     setAutoplay(false);
     setActiveIndex(idx);
     setPhase('update');
+    setMobilePanel('dashboard');
     if (!prefersReduced) {
       setBeamKey((k) => k + 1);
     }
@@ -224,7 +232,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       ref={sectionRef}
       id="live-demo"
       aria-labelledby="live-demo-heading"
-      className="relative isolate z-10 overflow-x-clip bg-[#0E2A20] py-[var(--spacing-section-md)] text-[#F9F4EE]"
+      className="relative isolate z-10 flex w-full scroll-mt-[72px] flex-col items-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-4 text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-6 lg:h-[calc(100svh-76px)] lg:min-h-[480px] lg:py-4 lg:px-8 xl:px-[132px] [@media(max-height:749px)]:lg:py-2.5"
     >
       {/* Soft ambient forest glow behind the glass frame */}
       <div
@@ -232,402 +240,432 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
         className="pointer-events-none absolute inset-0 -z-10"
         style={{
           backgroundImage:
-            'radial-gradient(720px circle at 50% 42%, rgba(34, 79, 59, 0.42), transparent 68%), radial-gradient(460px circle at 76% 62%, rgba(239, 183, 72, 0.08), transparent 70%)',
+            'radial-gradient(720px circle at 50% 48%, rgba(34, 79, 59, 0.42), transparent 68%), radial-gradient(460px circle at 76% 62%, rgba(239, 183, 72, 0.08), transparent 70%)',
         }}
       />
 
-      <Container>
-        {/* Header */}
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-[13px] font-medium tracking-[0.01em] text-[#EFB748]">
-            {content.sampleLabel}
-          </p>
-          <h2
-            id="live-demo-heading"
-            className="mt-3 font-[family-name:var(--font-poppins)] text-[length:var(--text-h2)] font-semibold leading-[1.12] tracking-[-0.025em] text-[#F9F4EE] [text-wrap:balance]"
-          >
-            {content.title}
-          </h2>
-          <p className="mx-auto mt-4 max-w-[60ch] text-[length:var(--text-body-lg)] leading-[1.6] text-[#F9F4EE]/78">
-            {content.subtitle}
-          </p>
+      {/* a. Sample label (12px) */}
+      <p className="shrink-0 text-center text-[12px] font-medium leading-[1.2] tracking-[0.01em] text-[#EFB748]">
+        {content.sampleLabel}
+      </p>
+
+      {/* b. Single-line heading on desktop (wraps to two lines on mobile if needed) */}
+      <h2
+        id="live-demo-heading"
+        className="mt-[6px] shrink-0 text-center font-[family-name:var(--font-poppins)] text-[clamp(18px,2vw,26px)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#F9F4EE] [text-wrap:balance] lg:whitespace-nowrap [@media(max-height:749px)]:mt-[4px]"
+      >
+        {content.title}
+      </h2>
+
+      {/* c. Interactive glass frame — takes all remaining desktop height (min-height: 0) */}
+      <div
+        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-2.5 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-3 lg:min-h-0 lg:flex-1 [@media(max-height:749px)]:mt-[8px] [@media(max-height:749px)]:lg:p-2.5"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setFocused(true)}
+        onBlurCapture={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            setFocused(false);
+          }
+        }}
+      >
+        {/* Mobile-only compact Chat / Dashboard toggle tabs inside frame */}
+        <div
+          role="tablist"
+          aria-label="Demo view"
+          className="mb-2 flex shrink-0 items-center justify-center lg:hidden"
+        >
+          <div className="inline-flex rounded-[10px] border border-[#F9F4EE]/14 bg-[#0B2219] p-0.5">
+            {(
+              [
+                { id: 'chat', label: 'Chat' },
+                { id: 'dashboard', label: 'Dashboard' },
+              ] as const
+            ).map((tab) => {
+              const active = mobilePanel === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setMobilePanel(tab.id)}
+                  className={`rounded-[8px] px-4 py-1 text-[12px] font-medium transition-colors ${
+                    active
+                      ? 'bg-[#EFB748] text-[#0E2A20]'
+                      : 'text-[#DCE5DA]/80 hover:text-[#F9F4EE]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Interactive glass frame */}
-        <div
-          className="relative mt-10 rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-3 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-4 lg:p-5"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-          onFocusCapture={() => setFocused(true)}
-          onBlurCapture={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              setFocused(false);
-            }
-          }}
-        >
-          <div className="relative flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-5">
-            {/* Gold light beam connector (horizontal on desktop, vertical on mobile) */}
-            {beamKey > 0 && !prefersReduced ? (
-              <>
-                <motion.span
-                  key={`beam-h-${beamKey}`}
-                  aria-hidden="true"
-                  initial={{ x: '-40%', opacity: 0 }}
-                  animate={{ x: '220%', opacity: [0, 1, 1, 0] }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute left-[34%] top-1/2 z-30 hidden h-[2px] w-16 -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-[#EFB748] to-transparent shadow-[0_0_12px_rgba(239,183,72,0.9)] lg:block"
-                />
-                <motion.span
-                  key={`beam-v-${beamKey}`}
-                  aria-hidden="true"
-                  initial={{ y: '-20%', opacity: 0 }}
-                  animate={{ y: '180%', opacity: [0, 1, 1, 0] }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="pointer-events-none absolute left-1/2 top-[340px] z-30 h-10 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#EFB748] to-transparent shadow-[0_0_12px_rgba(239,183,72,0.9)] lg:hidden"
-                />
-              </>
-            ) : null}
+        <div className="relative flex min-h-0 flex-col gap-3 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-3 [@media(max-height:749px)]:lg:gap-2.5">
+          {/* Gold light beam connector (desktop horizontal beam) */}
+          {beamKey > 0 && !prefersReduced ? (
+            <motion.span
+              key={`beam-h-${beamKey}`}
+              aria-hidden="true"
+              initial={{ x: '-40%', opacity: 0 }}
+              animate={{ x: '220%', opacity: [0, 1, 1, 0] }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute left-[34%] top-1/2 z-30 hidden h-[2px] w-16 -translate-y-1/2 rounded-full bg-gradient-to-r from-transparent via-[#EFB748] to-transparent shadow-[0_0_12px_rgba(239,183,72,0.9)] lg:block"
+            />
+          ) : null}
 
-            {/* Left panel: Chat (35% on desktop, top on mobile, fixed height to prevent jump) */}
-            <div className="flex h-[356px] w-full flex-col overflow-hidden rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/90 lg:h-[560px] lg:w-[35%] lg:shrink-0">
-              {/* Neutral Mendly chat header (no WhatsApp logo or design) */}
-              <div className="flex items-center justify-between gap-2 border-b border-[#F9F4EE]/10 px-4 py-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/40 bg-[#14362A] text-[#EFB748]"
-                    aria-hidden="true"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-poppins)] text-sm font-semibold leading-tight text-[#F9F4EE]">
-                      {content.chat.name}
-                    </p>
-                    <p className="truncate text-[11px] leading-tight text-[#DCE5DA]/72">
-                      {content.chat.subtitle}
-                    </p>
-                  </div>
-                </div>
-                <Badge
-                  variant="goldOutline"
-                  className="shrink-0 px-2 py-0.5 text-[10px]"
+          {/* Left panel: Chat (35% on desktop; toggled via mobile tab below lg) */}
+          <div
+            className={`${
+              mobilePanel === 'chat' ? 'flex' : 'hidden'
+            } min-h-0 w-full flex-col rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/90 lg:flex lg:h-full lg:w-[35%] lg:shrink-0`}
+          >
+            {/* Neutral Mendly chat header */}
+            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F9F4EE]/10 px-3 py-2 [@media(max-height:749px)]:py-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/40 bg-[#14362A] text-[#EFB748]"
+                  aria-hidden="true"
                 >
-                  {content.chat.channelBadge}
-                </Badge>
+                  <Sparkles className="h-3.5 w-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-[family-name:var(--font-poppins)] text-[13px] font-semibold leading-tight text-[#F9F4EE]">
+                    {content.chat.name}
+                  </p>
+                  <p className="truncate text-[11px] leading-tight text-[#DCE5DA]/72">
+                    {content.chat.subtitle}
+                  </p>
+                </div>
               </div>
-
-              {/* Chat transcript */}
-              <div
-                className="flex flex-1 flex-col justify-start gap-3 overflow-y-auto px-4 py-4"
-                aria-live="polite"
+              <Badge
+                variant="goldOutline"
+                className="shrink-0 px-2 py-0.5 text-[10px] leading-none"
               >
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={scene.id}
-                    initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                    transition={
-                      prefersReduced
-                        ? { duration: 0 }
-                        : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
-                    }
-                    className="flex flex-col gap-3"
-                  >
-                    {/* My message */}
-                    <div className="flex flex-col items-end">
-                      <span className="mb-1 text-[10px] font-medium text-[#DCE5DA]/65">
-                        {content.chat.meLabel}
+                {content.chat.channelBadge}
+              </Badge>
+            </div>
+
+            {/* Chat body: strictly current question, reply and buttons (no scrollbar) */}
+            <div
+              className="flex min-h-0 flex-col justify-center gap-2.5 px-3 py-3 lg:flex-1 lg:py-2.5 [@media(max-height:749px)]:gap-2 [@media(max-height:749px)]:py-2"
+              aria-live="polite"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={scene.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="flex flex-col gap-2.5 [@media(max-height:749px)]:gap-2"
+                >
+                  {/* My message */}
+                  <div className="flex flex-col items-end">
+                    <span className="mb-1 text-[10px] font-medium leading-none text-[#DCE5DA]/65">
+                      {content.chat.meLabel}
+                    </span>
+                    <div className="max-w-[92%] rounded-[14px] rounded-tr-[4px] bg-[#224F3B] px-3 py-2 text-[12px] leading-snug text-[#F9F4EE] sm:text-[13px]">
+                      {scene.hasVoiceWaveform ? (
+                        <div className="mb-1.5 flex items-center gap-2 border-b border-[#F9F4EE]/12 pb-1.5">
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-[#0E2A20]"
+                            aria-hidden="true"
+                          >
+                            <Mic className="h-3 w-3" />
+                          </span>
+                          <div
+                            className="flex h-4 flex-1 items-center gap-[3px]"
+                            aria-hidden="true"
+                          >
+                            {WAVEFORM_BARS.map((height, idx) => (
+                              <span
+                                key={idx}
+                                className="w-[3px] rounded-full bg-[#EFB748]/85"
+                                style={{ height: `${height}%` }}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[10px] tabular-nums text-[#DCE5DA]/75">
+                            {content.chat.voiceLabel}
+                          </span>
+                        </div>
+                      ) : null}
+                      <p>{scene.userMessage}</p>
+                    </div>
+                  </div>
+
+                  {/* Typing indicator */}
+                  {showTyping ? (
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex flex-col items-start"
+                      aria-label={content.chat.typingLabel}
+                    >
+                      <span className="mb-1 text-[10px] font-medium leading-none text-[#EFB748]">
+                        {content.chat.mendlyLabel}
                       </span>
-                      <div className="max-w-[90%] rounded-[16px] rounded-tr-[4px] bg-[#224F3B] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#F9F4EE]">
-                        {scene.hasVoiceWaveform ? (
-                          <div className="mb-2 flex items-center gap-2 border-b border-[#F9F4EE]/12 pb-2">
-                            <span
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-[#0E2A20]"
-                              aria-hidden="true"
-                            >
-                              <Mic className="h-3 w-3" />
-                            </span>
-                            <div
-                              className="flex h-5 flex-1 items-center gap-[3px]"
-                              aria-hidden="true"
-                            >
-                              {WAVEFORM_BARS.map((height, idx) => (
-                                <span
-                                  key={idx}
-                                  className="w-[3px] rounded-full bg-[#EFB748]/85"
-                                  style={{ height: `${height}%` }}
-                                />
-                              ))}
+                      <div className="inline-flex items-center gap-1.5 rounded-[14px] rounded-tl-[4px] border border-[#F9F4EE]/12 bg-[#123326] px-3.5 py-2.5">
+                        {[0, 1, 2].map((dot) => (
+                          <motion.span
+                            key={dot}
+                            animate={{ opacity: [0.35, 1, 0.35] }}
+                            transition={{
+                              duration: 0.8,
+                              repeat: Infinity,
+                              delay: dot * 0.16,
+                              ease: 'easeInOut',
+                            }}
+                            className="h-1.5 w-1.5 rounded-full bg-[#EFB748]"
+                          />
+                        ))}
+                      </div>
+                    </motion.div>
+                  ) : null}
+
+                  {/* Mendly reply */}
+                  {showReply ? (
+                    <motion.div
+                      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={
+                        prefersReduced
+                          ? { duration: 0 }
+                          : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+                      }
+                      className="flex flex-col items-start"
+                    >
+                      <span className="mb-1 text-[10px] font-medium leading-none text-[#EFB748]">
+                        {content.chat.mendlyLabel}
+                      </span>
+                      <div className="w-full max-w-[96%] rounded-[14px] rounded-tl-[4px] border border-[#F9F4EE]/14 bg-[#123326] px-3 py-2 text-[12px] leading-snug text-[#F9F4EE] sm:text-[13px]">
+                        <p>{scene.mendlyReply}</p>
+
+                        {/* Scene 3 interactive draft card */}
+                        {scene.draftPreview ? (
+                          <div className="mt-2 rounded-[10px] border border-[#F9F4EE]/12 bg-[#0E2A20] p-2">
+                            <p className="text-[10px] font-medium uppercase leading-none tracking-[0.06em] text-[#EFB748]">
+                              Draft to {scene.draftPreview.recipient}
+                            </p>
+                            <p className="mt-1 text-[12px] leading-snug text-[#F9F4EE]/88">
+                              {scene.draftPreview.body}
+                            </p>
+                            <div className="mt-2 flex items-center gap-2">
+                              <span
+                                className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition-transform duration-200 ${
+                                  showApproved
+                                    ? 'scale-95 bg-[#EFB748] text-[#0E2A20]'
+                                    : 'bg-[#EFB748] text-[#0E2A20]'
+                                }`}
+                              >
+                                <Check className="h-3 w-3" aria-hidden="true" />
+                                {scene.draftPreview.approveLabel}
+                              </span>
+                              <span className="inline-flex h-6 items-center rounded-full border border-[#F9F4EE]/22 px-2.5 text-[11px] font-medium text-[#F9F4EE]/82">
+                                {scene.draftPreview.editLabel}
+                              </span>
                             </div>
-                            <span className="text-[10px] tabular-nums text-[#DCE5DA]/75">
-                              {content.chat.voiceLabel}
-                            </span>
                           </div>
                         ) : null}
-                        <p>{scene.userMessage}</p>
                       </div>
-                    </div>
 
-                    {/* Typing indicator (0.8s beat) */}
-                    {showTyping ? (
-                      <motion.div
-                        initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="flex flex-col items-start"
-                        aria-label={content.chat.typingLabel}
-                      >
-                        <span className="mb-1 text-[10px] font-medium text-[#EFB748]">
-                          {content.chat.mendlyLabel}
+                      {/* Scene 3 confirmation message after Approve is pressed */}
+                      {scene.draftPreview && showApproved ? (
+                        <motion.div
+                          initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={
+                            prefersReduced
+                              ? { duration: 0 }
+                              : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                          }
+                          className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#EFB748]/40 bg-[#EFB748]/14 px-2.5 py-0.5 text-[11px] font-medium text-[#EFB748]"
+                        >
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          <span>{scene.draftPreview.approvedReply}</span>
+                        </motion.div>
+                      ) : null}
+                    </motion.div>
+                  ) : null}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Compact scene status line */}
+            <div className="shrink-0 border-t border-[#F9F4EE]/10 px-3 py-1.5 text-[11px] leading-snug text-[#DCE5DA]/75">
+              {scene.caption}
+            </div>
+          </div>
+
+          {/* Right panel: Dashboard (65% on desktop; toggled via mobile tab below lg) */}
+          <div
+            className={`${
+              mobilePanel === 'dashboard' ? 'flex' : 'hidden'
+            } relative min-h-0 w-full flex-col gap-2 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-2.5 sm:p-3 lg:flex lg:h-full lg:w-[65%] [@media(max-height:749px)]:lg:gap-1.5 [@media(max-height:749px)]:lg:p-2.5`}
+          >
+            {/* Top bar */}
+            <div className="flex shrink-0 items-center justify-between gap-2">
+              <h3 className="font-[family-name:var(--font-poppins)] text-[13px] font-semibold leading-tight text-[#F9F4EE]">
+                {content.dashboard.title}
+              </h3>
+              <Badge variant="secondary" className="px-2 py-0.5 text-[10px] leading-none">
+                {content.dashboard.liveLabel}
+              </Badge>
+            </div>
+
+            {/* Scene 1 floating hot-lead card */}
+            <AnimatePresence>
+              {showFloatingCard && scene.floatingCard ? (
+                <motion.div
+                  initial={
+                    prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.96 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }
+                  }
+                  transition={
+                    prefersReduced
+                      ? { duration: 0 }
+                      : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="pointer-events-none z-20 hidden items-center gap-2 self-start rounded-[12px] border border-[#EFB748]/55 bg-[#14362A]/96 px-3 py-1.5 shadow-[0_12px_30px_-10px_rgba(239,183,72,0.45)] lg:absolute lg:right-3 lg:top-9 lg:flex"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-[11px] font-bold tabular-nums text-[#0E2A20]">
+                    {scene.floatingCard.score}
+                  </span>
+                  <div className="leading-tight">
+                    <p className="text-[12px] font-semibold text-[#F9F4EE]">
+                      {scene.floatingCard.score} · {scene.floatingCard.badge} ·{' '}
+                      {scene.floatingCard.name}
+                    </p>
+                    <p className="text-[11px] text-[#DCE5DA]/78">
+                      {scene.floatingCard.note}
+                    </p>
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+
+            {/* 4 Compact Stat cards */}
+            <div className="grid shrink-0 grid-cols-2 gap-1.5 sm:grid-cols-4 lg:gap-2">
+              {[
+                {
+                  id: 'newLeads',
+                  label: content.dashboard.statLabels.newLeads,
+                  value: stats.newLeads,
+                  glow: activeIndex === 1 && dashboardActive,
+                },
+                {
+                  id: 'hotLeads',
+                  label: content.dashboard.statLabels.hotLeads,
+                  value: stats.hotLeads,
+                  glow: glowStats,
+                },
+                {
+                  id: 'followUps',
+                  label: content.dashboard.statLabels.followUps,
+                  value: stats.followUps,
+                  glow: glowStats || (activeIndex === 2 && dashboardActive),
+                },
+                {
+                  id: 'dealsClosing',
+                  label: content.dashboard.statLabels.dealsClosing,
+                  value: stats.dealsClosing,
+                  glow: false,
+                },
+              ].map((stat) => (
+                <Card
+                  key={stat.id}
+                  tone="dark"
+                  className={`rounded-[12px] border px-2.5 py-2 transition-all duration-500 [@media(max-height:749px)]:py-1.5 ${
+                    stat.glow
+                      ? 'border-[#EFB748]/75 bg-[#173E2F] shadow-[0_0_24px_-6px_rgba(239,183,72,0.5)]'
+                      : 'border-[#F9F4EE]/12 bg-[#123326]/90 shadow-none'
+                  }`}
+                >
+                  <p className="truncate text-[11px] leading-tight text-[#DCE5DA]/78">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 font-[family-name:var(--font-poppins)] text-[20px] font-bold leading-none [@media(max-height:749px)]:mt-0.5 [@media(max-height:749px)]:text-[18px]">
+                    <StatValue
+                      value={stat.value}
+                      reducedMotion={prefersReduced}
+                    />
+                  </p>
+                </Card>
+              ))}
+            </div>
+
+            {/* Pipeline strip (counts on mobile, compact 1-line lead cards on sm+; 1 card per stage on short screens, 2 on taller desktop) */}
+            <div className="shrink-0 rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-2 [@media(max-height:749px)]:p-1.5">
+              <div className="mb-1.5 flex items-center justify-between [@media(max-height:749px)]:mb-1">
+                <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-none text-[#F9F4EE]">
+                  {content.dashboard.pipelineHeading}
+                </h4>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:gap-2">
+                {content.dashboard.stages.map((stage) => {
+                  const count =
+                    stage.id === 'new' && hasOmar
+                      ? stage.baseCount + 1
+                      : stage.baseCount;
+
+                  return (
+                    <div
+                      key={stage.id}
+                      className="rounded-[10px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[11px] leading-none">
+                        <span className="font-medium text-[#DCE5DA]/85">
+                          {stage.label}
                         </span>
-                        <div className="inline-flex items-center gap-1.5 rounded-[16px] rounded-tl-[4px] border border-[#F9F4EE]/12 bg-[#123326] px-4 py-3">
-                          {[0, 1, 2].map((dot) => (
-                            <motion.span
-                              key={dot}
-                              animate={{ opacity: [0.35, 1, 0.35] }}
-                              transition={{
-                                duration: 0.8,
-                                repeat: Infinity,
-                                delay: dot * 0.16,
-                                ease: 'easeInOut',
-                              }}
-                              className="h-1.5 w-1.5 rounded-full bg-[#EFB748]"
-                            />
-                          ))}
-                        </div>
-                      </motion.div>
-                    ) : null}
-
-                    {/* Mendly reply */}
-                    {showReply ? (
-                      <motion.div
-                        initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={
-                          prefersReduced
-                            ? { duration: 0 }
-                            : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
-                        }
-                        className="flex flex-col items-start"
-                      >
-                        <span className="mb-1 text-[10px] font-medium text-[#EFB748]">
-                          {content.chat.mendlyLabel}
+                        <span className="font-semibold tabular-nums text-[#EFB748]">
+                          <StatValue
+                            value={count}
+                            reducedMotion={prefersReduced}
+                          />
                         </span>
-                        <div className="w-full max-w-[95%] rounded-[16px] rounded-tl-[4px] border border-[#F9F4EE]/14 bg-[#123326] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#F9F4EE]">
-                          <p>{scene.mendlyReply}</p>
+                      </div>
 
-                          {/* Scene 3 interactive draft card */}
-                          {scene.draftPreview ? (
-                            <div className="mt-2.5 rounded-[12px] border border-[#F9F4EE]/12 bg-[#0E2A20] p-2.5">
-                              <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#EFB748]">
-                                Draft to {scene.draftPreview.recipient}
-                              </p>
-                              <p className="mt-1 text-[12px] leading-snug text-[#F9F4EE]/88">
-                                {scene.draftPreview.body}
-                              </p>
-                              <div className="mt-2.5 flex items-center gap-2">
-                                <span
-                                  className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-[11px] font-semibold transition-transform duration-200 ${
-                                    showApproved
-                                      ? 'scale-95 bg-[#EFB748] text-[#0E2A20]'
-                                      : 'bg-[#EFB748] text-[#0E2A20]'
-                                  }`}
-                                >
-                                  <Check className="h-3 w-3" aria-hidden="true" />
-                                  {scene.draftPreview.approveLabel}
-                                </span>
-                                <span className="inline-flex h-7 items-center rounded-full border border-[#F9F4EE]/22 px-3 text-[11px] font-medium text-[#F9F4EE]/82">
-                                  {scene.draftPreview.editLabel}
-                                </span>
-                              </div>
-                            </div>
-                          ) : null}
-                        </div>
-
-                        {/* Scene 3 confirmation message after Approve is pressed */}
-                        {scene.draftPreview && showApproved ? (
+                      <div className="mt-1 hidden space-y-1 sm:block">
+                        {stage.id === 'new' && hasOmar ? (
                           <motion.div
-                            initial={prefersReduced ? false : { opacity: 0, y: 6 }}
-                            animate={{ opacity: 1, y: 0 }}
+                            key="omar-card"
+                            initial={
+                              prefersReduced
+                                ? false
+                                : { opacity: 0, x: -12 }
+                            }
+                            animate={{ opacity: 1, x: 0 }}
                             transition={
                               prefersReduced
                                 ? { duration: 0 }
-                                : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                                : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#EFB748]/40 bg-[#EFB748]/14 px-3 py-1 text-[11px] font-medium text-[#EFB748]"
+                            className="rounded-[7px] border border-[#EFB748]/55 bg-[#194032] px-1.5 py-1 text-[11px] leading-tight"
                           >
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                            <span>{scene.draftPreview.approvedReply}</span>
+                            <p className="truncate font-semibold text-[#F9F4EE]">
+                              {content.dashboard.omarLead.name}
+                            </p>
+                            <p className="truncate text-[10px] text-[#EFB748]">
+                              {content.dashboard.omarLead.detail}
+                            </p>
                           </motion.div>
                         ) : null}
-                      </motion.div>
-                    ) : null}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
 
-              {/* Compact scene status line */}
-              <div className="border-t border-[#F9F4EE]/10 px-4 py-2.5 text-[11px] leading-snug text-[#DCE5DA]/75">
-                {scene.caption}
-              </div>
-            </div>
-
-            {/* Right panel: Dashboard (65% on desktop, simplified below on mobile) */}
-            <div className="relative flex w-full flex-col justify-between gap-3 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-3.5 sm:p-4 lg:h-[560px] lg:w-[65%]">
-              {/* Top bar */}
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-[family-name:var(--font-poppins)] text-sm font-semibold text-[#F9F4EE]">
-                  {content.dashboard.title}
-                </h3>
-                <Badge variant="secondary" className="text-[10px]">
-                  {content.dashboard.liveLabel}
-                </Badge>
-              </div>
-
-              {/* Scene 1 floating hot-lead card */}
-              <AnimatePresence>
-                {showFloatingCard && scene.floatingCard ? (
-                  <motion.div
-                    initial={
-                      prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.96 }
-                    }
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={
-                      prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }
-                    }
-                    transition={
-                      prefersReduced
-                        ? { duration: 0 }
-                        : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
-                    }
-                    className="pointer-events-none z-20 flex items-center gap-2.5 self-start rounded-[14px] border border-[#EFB748]/55 bg-[#14362A]/96 px-3.5 py-2 shadow-[0_12px_30px_-10px_rgba(239,183,72,0.45)] lg:absolute lg:right-4 lg:top-11"
-                  >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-xs font-bold tabular-nums text-[#0E2A20]">
-                      {scene.floatingCard.score}
-                    </span>
-                    <div className="leading-tight">
-                      <p className="text-xs font-semibold text-[#F9F4EE]">
-                        {scene.floatingCard.score} · {scene.floatingCard.badge} ·{' '}
-                        {scene.floatingCard.name}
-                      </p>
-                      <p className="text-[11px] text-[#DCE5DA]/78">
-                        {scene.floatingCard.note}
-                      </p>
-                    </div>
-                  </motion.div>
-                ) : null}
-              </AnimatePresence>
-
-              {/* 4 Stat cards */}
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {[
-                  {
-                    id: 'newLeads',
-                    label: content.dashboard.statLabels.newLeads,
-                    value: stats.newLeads,
-                    glow: activeIndex === 1 && dashboardActive,
-                  },
-                  {
-                    id: 'hotLeads',
-                    label: content.dashboard.statLabels.hotLeads,
-                    value: stats.hotLeads,
-                    glow: glowStats,
-                  },
-                  {
-                    id: 'followUps',
-                    label: content.dashboard.statLabels.followUps,
-                    value: stats.followUps,
-                    glow: glowStats || (activeIndex === 2 && dashboardActive),
-                  },
-                  {
-                    id: 'dealsClosing',
-                    label: content.dashboard.statLabels.dealsClosing,
-                    value: stats.dealsClosing,
-                    glow: false,
-                  },
-                ].map((stat) => (
-                  <Card
-                    key={stat.id}
-                    tone="dark"
-                    className={`rounded-[14px] border p-3 transition-all duration-500 ${
-                      stat.glow
-                        ? 'border-[#EFB748]/75 bg-[#173E2F] shadow-[0_0_24px_-6px_rgba(239,183,72,0.5)]'
-                        : 'border-[#F9F4EE]/12 bg-[#123326]/90 shadow-none'
-                    }`}
-                  >
-                    <p className="min-h-[28px] text-[11px] leading-tight text-[#DCE5DA]/78">
-                      {stat.label}
-                    </p>
-                    <p className="mt-1.5 font-[family-name:var(--font-poppins)] text-2xl font-bold leading-none">
-                      <StatValue
-                        value={stat.value}
-                        reducedMotion={prefersReduced}
-                      />
-                    </p>
-                  </Card>
-                ))}
-              </div>
-
-              {/* Pipeline strip (simplified counts on mobile, cards visible on sm+) */}
-              <div className="rounded-[16px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <h4 className="font-[family-name:var(--font-poppins)] text-xs font-semibold text-[#F9F4EE]">
-                    {content.dashboard.pipelineHeading}
-                  </h4>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {content.dashboard.stages.map((stage) => {
-                    const count =
-                      stage.id === 'new' && hasOmar
-                        ? stage.baseCount + 1
-                        : stage.baseCount;
-
-                    return (
-                      <div
-                        key={stage.id}
-                        className="rounded-[12px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-2"
-                      >
-                        <div className="flex items-center justify-between gap-1 text-[11px]">
-                          <span className="font-medium text-[#DCE5DA]/85">
-                            {stage.label}
-                          </span>
-                          <span className="font-semibold tabular-nums text-[#EFB748]">
-                            <StatValue
-                              value={count}
-                              reducedMotion={prefersReduced}
-                            />
-                          </span>
-                        </div>
-
-                        <div className="mt-1.5 hidden space-y-1.5 sm:block">
-                          {stage.id === 'new' && hasOmar ? (
-                            <motion.div
-                              key="omar-card"
-                              initial={
-                                prefersReduced
-                                  ? false
-                                  : { opacity: 0, x: -16 }
-                              }
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={
-                                prefersReduced
-                                  ? { duration: 0 }
-                                  : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
-                              }
-                              className="rounded-[8px] border border-[#EFB748]/55 bg-[#194032] px-2 py-1.5 text-[10px] leading-tight"
-                            >
-                              <p className="font-semibold text-[#F9F4EE]">
-                                {content.dashboard.omarLead.name}
-                              </p>
-                              <p className="text-[#EFB748]">
-                                {content.dashboard.omarLead.detail}
-                              </p>
-                            </motion.div>
-                          ) : null}
-
-                          {stage.leads.slice(0, stage.id === 'new' && hasOmar ? 1 : 2).map((lead) => {
+                        {stage.leads
+                          .slice(0, stage.id === 'new' && hasOmar ? 1 : 2)
+                          .map((lead, leadIdx) => {
                             const highlightLena =
                               activeIndex === 2 &&
                               lead.id === 'lena' &&
@@ -636,11 +674,18 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                               activeIndex === 0 &&
                               lead.id === 'amira' &&
                               dashboardActive;
+                            // Keep 1 lead card per stage when height < 750px so everything stays compact without clipping
+                            const hideOnShort =
+                              (stage.id === 'new' && hasOmar) || leadIdx > 0;
 
                             return (
                               <div
                                 key={lead.id}
-                                className={`rounded-[8px] border px-2 py-1.5 text-[10px] leading-tight transition-colors duration-300 ${
+                                className={`${
+                                  hideOnShort
+                                    ? 'hidden [@media(min-height:750px)]:block'
+                                    : ''
+                                } rounded-[7px] border px-1.5 py-1 text-[11px] leading-tight transition-colors duration-300 ${
                                   highlightLena || highlightAmira
                                     ? 'border-[#EFB748]/60 bg-[#194032]'
                                     : 'border-[#F9F4EE]/10 bg-[#123326]'
@@ -649,83 +694,82 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                                 <p className="truncate font-medium text-[#F9F4EE]">
                                   {lead.name}
                                 </p>
-                                <p className="truncate text-[#DCE5DA]/70">
+                                <p className="truncate text-[10px] text-[#DCE5DA]/70">
                                   {lead.detail}
                                 </p>
                               </div>
                             );
                           })}
-                        </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-
-              {/* Lazy-loaded Recharts Bar + Donut charts */}
-              <DynamicDemoCharts
-                barTitle={content.dashboard.charts.barTitle}
-                barData={content.dashboard.charts.barData}
-                barSummaryBase={content.dashboard.charts.barSummaryBase}
-                barSummaryUpdated={content.dashboard.charts.barSummaryUpdated}
-                donutTitle={content.dashboard.charts.donutTitle}
-                donutData={content.dashboard.charts.donutData}
-                donutSummaryBase={content.dashboard.charts.donutSummaryBase}
-                donutSummaryUpdated={
-                  content.dashboard.charts.donutSummaryUpdated
-                }
-                useUpdatedData={hasOmar}
-                highlightReport={highlightReport}
-                reducedMotion={prefersReduced}
-              />
             </div>
+
+            {/* Lazy-loaded Recharts Bar + Donut charts (flex to fill remaining space) */}
+            <DynamicDemoCharts
+              barTitle={content.dashboard.charts.barTitle}
+              barData={content.dashboard.charts.barData}
+              barSummaryBase={content.dashboard.charts.barSummaryBase}
+              barSummaryUpdated={content.dashboard.charts.barSummaryUpdated}
+              donutTitle={content.dashboard.charts.donutTitle}
+              donutData={content.dashboard.charts.donutData}
+              donutSummaryBase={content.dashboard.charts.donutSummaryBase}
+              donutSummaryUpdated={
+                content.dashboard.charts.donutSummaryUpdated
+              }
+              useUpdatedData={hasOmar}
+              highlightReport={highlightReport}
+              reducedMotion={prefersReduced}
+            />
           </div>
         </div>
+      </div>
 
-        {/* Scene tabs + Pause/Play control under the frame */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <Tabs
-            value={scene.id}
-            onValueChange={handleTabChange}
-            aria-label={content.controls.tabsAriaLabel}
-          >
-            <TabsList className="bg-[#123326] p-1 text-[#F9F4EE]">
-              {content.scenes.map((item) => (
-                <TabsTrigger
-                  key={item.id}
-                  value={item.id}
-                  className="rounded-[12px] px-3.5 py-2 text-xs font-medium text-[#DCE5DA]/85 hover:text-[#F9F4EE] data-[state=active]:bg-[#EFB748] data-[state=active]:text-[#0E2A20] sm:px-4 sm:text-sm"
-                >
-                  {item.tabLabel}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+      {/* d. Scene tabs + Pause/Play button in one compact row */}
+      <div className="mt-[12px] flex w-full max-w-[1200px] shrink-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2 [@media(max-height:749px)]:mt-[8px]">
+        <Tabs
+          value={scene.id}
+          onValueChange={handleTabChange}
+          aria-label={content.controls.tabsAriaLabel}
+        >
+          <TabsList className="h-9 bg-[#123326] p-0.5 text-[#F9F4EE] [@media(max-height:749px)]:h-8">
+            {content.scenes.map((item) => (
+              <TabsTrigger
+                key={item.id}
+                value={item.id}
+                className="whitespace-nowrap rounded-[10px] px-2 py-1 text-[11px] font-medium text-[#DCE5DA]/85 hover:text-[#F9F4EE] data-[state=active]:bg-[#EFB748] data-[state=active]:text-[#0E2A20] sm:px-3.5 sm:text-[12px]"
+              >
+                {item.tabLabel}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-          <button
-            type="button"
-            onClick={togglePlay}
-            disabled={prefersReduced}
-            aria-pressed={!autoplay}
-            aria-label={
-              autoplay ? content.controls.pauseLabel : content.controls.playLabel
-            }
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#F9F4EE]/20 bg-[#123326] px-4 text-xs font-medium text-[#F9F4EE] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {autoplay && !prefersReduced ? (
-              <>
-                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Pause</span>
-              </>
-            ) : (
-              <>
-                <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Play</span>
-              </>
-            )}
-          </button>
-        </div>
-      </Container>
+        <button
+          type="button"
+          onClick={togglePlay}
+          disabled={prefersReduced}
+          aria-pressed={!autoplay}
+          aria-label={
+            autoplay ? content.controls.pauseLabel : content.controls.playLabel
+          }
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-[#F9F4EE]/20 bg-[#123326] px-2.5 text-[11px] font-medium text-[#F9F4EE] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3.5 sm:text-[12px] [@media(max-height:749px)]:h-8"
+        >
+          {autoplay && !prefersReduced ? (
+            <>
+              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Pause</span>
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Play</span>
+            </>
+          )}
+        </button>
+      </div>
     </section>
   );
 }

@@ -5,10 +5,28 @@ export interface NavItem {
   href: string;
 }
 
+export interface FooterColumn {
+  heading: string;
+  links: NavItem[];
+}
+
+export interface SocialLinks {
+  linkedin?: string;
+  instagram?: string;
+  x?: string;
+  youtube?: string;
+  facebook?: string;
+}
+
 export interface SiteContent {
   name: string;
   contactEmail: string;
+  contactPhone?: string;
   legalName: string;
+  businessAddress?: string;
+  domain?: string;
+  bookingUrl?: string;
+  socialLinks?: SocialLinks;
   navigation: NavItem[];
   ctaLabels: {
     primary: string;
@@ -42,6 +60,7 @@ export interface SiteContent {
     tagline: string;
     linksHeading: string;
     links: NavItem[];
+    columns: FooterColumn[];
     legalHeading: string;
     legalLinks: NavItem[];
     placeholderNote: string;
@@ -346,6 +365,8 @@ export interface FinalCtaContent {
   ctaLabel: string;
   ctaHref: string;
   note: string;
+  secondaryLabel?: string;
+  secondaryHref?: string;
 }
 
 export interface PricingTier {

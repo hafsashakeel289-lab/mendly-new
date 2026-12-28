@@ -32,11 +32,11 @@ const TILES_PER_ROW = 6;
 function renderLeadIcon(icon: LeadSourceIconKey) {
   switch (icon) {
     case 'email':
-      return <Mail className="h-4 w-4" aria-hidden="true" />;
+      return <Mail className="h-3.5 w-3.5" aria-hidden="true" />;
     case 'sms':
-      return <MessageSquare className="h-4 w-4" aria-hidden="true" />;
+      return <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />;
     case 'whatsapp':
-      return <FaWhatsapp className="h-4 w-4" aria-hidden="true" />;
+      return <FaWhatsapp className="h-3.5 w-3.5" aria-hidden="true" />;
   }
 }
 
@@ -313,7 +313,7 @@ export function HeroSection({
     <section
       ref={sectionRef}
       id="top"
-      className="relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-clip bg-[#0E2A20] px-[var(--spacing-container-x)] pb-20 pt-28 text-[#F9F4EE] sm:pb-24 sm:pt-32"
+      className="relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-clip bg-[#0E2A20] px-[var(--spacing-container-x)] pb-24 pt-[88px] text-[#F9F4EE] sm:pb-8 sm:pt-[92px] [@media(max-height:799px)]:pb-[104px] [@media(max-height:799px)]:pt-[80px] sm:[@media(max-height:799px)]:pb-5"
     >
       {/* Layer 2: Tilted photo wall in its own scroll parallax wrapper */}
       <div
@@ -345,13 +345,13 @@ export function HeroSection({
         </div>
       </div>
 
-      {/* Layer 3: Green-black gradient overlay (~75–85%, darkest behind text) + bottom fade */}
+      {/* Layer 3: Green-black gradient overlay (~70%, darkest behind text) + bottom fade */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-20"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(8, 25, 18, 0.86) 0%, rgba(14, 42, 32, 0.76) 58%, rgba(14, 42, 32, 0.84) 100%)',
+            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(8, 25, 18, 0.72) 0%, rgba(14, 42, 32, 0.65) 58%, rgba(14, 42, 32, 0.72) 100%)',
         }}
       />
       <div
@@ -359,7 +359,7 @@ export function HeroSection({
         className="pointer-events-none absolute inset-0 -z-20"
         style={{
           backgroundImage:
-            'linear-gradient(to bottom, rgba(14, 42, 32, 0.68) 0%, rgba(14, 42, 32, 0.1) 24%, rgba(14, 42, 32, 0.24) 68%, #0E2A20 100%)',
+            'linear-gradient(to bottom, rgba(14, 42, 32, 0.56) 0%, rgba(14, 42, 32, 0.06) 24%, rgba(14, 42, 32, 0.18) 72%, #0E2A20 100%)',
         }}
       />
 
@@ -382,20 +382,20 @@ export function HeroSection({
       <div className="relative z-10 mx-auto w-full max-w-[850px] text-center">
         <p
           data-hero-enter=""
-          className="text-[15px] font-medium leading-snug tracking-[0.01em] text-[#EFB748]"
+          className="text-[14px] font-medium leading-snug tracking-[0.01em] text-[#EFB748]"
         >
           {content.eyebrow}
         </p>
 
         <h1
           data-hero-enter=""
-          className="mt-5 font-[family-name:var(--font-poppins)] text-[clamp(30px,6vw,80px)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F9F4EE] [text-wrap:balance]"
+          className="mt-[14px] font-[family-name:var(--font-poppins)] text-[30px] font-bold leading-[1.1] tracking-[-0.03em] text-[#F9F4EE] sm:text-[clamp(36px,min(4.6vw,8svh),68px)] [@media(max-height:799px)]:mt-[10px] [@media(max-height:799px)]:text-[28px] sm:[@media(max-height:799px)]:text-[clamp(30px,min(4.1vw,6.6svh),50px)] [text-wrap:balance]"
         >
           <span className="block">Run your real estate business </span>
-          <span className="mt-2 inline-flex max-w-full items-baseline justify-center whitespace-nowrap sm:mt-3">
+          <span className="mt-1.5 inline-flex max-w-full items-baseline justify-center whitespace-nowrap sm:mt-2 [@media(max-height:799px)]:mt-1">
             <span
               ref={boxWrapRef}
-              className="relative inline-block px-3 pb-2 pt-0.5 leading-[1.12] sm:px-4 sm:pb-2.5 sm:pt-1"
+              className="relative inline-block px-3 pb-1.5 pt-0.5 leading-[1.1] sm:px-3.5 sm:pb-2 sm:pt-0.5 [@media(max-height:799px)]:pb-1.5"
             >
               <span className="relative z-10 text-[#F9F4EE]">
                 by text or voice
@@ -440,31 +440,31 @@ export function HeroSection({
                 className="pointer-events-none absolute -bottom-[5px] -right-[5px] h-2.5 w-2.5 border-2 border-[#EFB748] bg-[#0E2A20]"
               />
             </span>
-            <span className="ml-1.5 text-[#F9F4EE]">.</span>
+            <span className="ml-[6px] shrink-0 text-[#F9F4EE]">.</span>
           </span>
         </h1>
 
         <p
           data-hero-enter=""
-          className="mx-auto mt-6 max-w-[700px] text-[length:var(--text-body-lg)] leading-[1.65] text-[#F9F4EE]/75"
+          className="mx-auto mt-[18px] max-w-[640px] text-[16px] leading-[1.55] text-[#F9F4EE]/80 sm:text-[17px] [@media(max-height:799px)]:mt-[12px]"
         >
           {content.subheading}
         </p>
 
         <div
           data-hero-enter=""
-          className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4"
+          className="mt-[24px] flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-3.5 [@media(max-height:799px)]:mt-[16px]"
         >
           <Link
             href={content.primaryCtaHref}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[#EFB748] px-7 text-[15px] font-semibold text-[#0E2A20] shadow-[0_10px_28px_-10px_rgba(239,183,72,0.5)] transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#f2c161] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+            className="inline-flex h-[46px] items-center justify-center rounded-full bg-[#EFB748] px-7 text-[15px] font-semibold text-[#0E2A20] shadow-[0_10px_28px_-10px_rgba(239,183,72,0.5)] transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#f2c161] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
           >
             {content.primaryCta}
           </Link>
 
           <Link
             href="/features"
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[#F9F4EE]/35 bg-[#F9F4EE]/10 px-7 text-[15px] font-medium text-[#F9F4EE] backdrop-blur-md transition-[transform,background-color,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#F9F4EE]/60 hover:bg-[#F9F4EE]/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+            className="inline-flex h-[46px] items-center justify-center rounded-full border border-[#F9F4EE]/35 bg-[#F9F4EE]/10 px-7 text-[15px] font-medium text-[#F9F4EE] backdrop-blur-md transition-[transform,background-color,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#F9F4EE]/60 hover:bg-[#F9F4EE]/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
           >
             See all features
           </Link>
@@ -472,7 +472,7 @@ export function HeroSection({
 
         <p
           data-hero-enter=""
-          className="mt-5 text-[13px] tracking-[0.01em] text-[#F9F4EE]/75"
+          className="mt-[14px] text-[13px] tracking-[0.01em] text-[#F9F4EE]/78 [@media(max-height:799px)]:mt-[10px]"
         >
           7-day free trial · Nothing is sent without your approval
         </p>
@@ -480,21 +480,21 @@ export function HeroSection({
         {/* Lead source strip */}
         <div
           data-hero-enter=""
-          className="mt-9 flex flex-col items-center gap-2.5"
+          className="mt-[18px] flex flex-col items-center gap-1.5 [@media(max-height:799px)]:mt-[12px]"
         >
           <TooltipProvider delayDuration={150}>
-            <div className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full border border-[#F9F4EE]/18 bg-[#F9F4EE]/[0.08] px-4 py-2 backdrop-blur-md sm:gap-3">
-              <span className="text-xs font-medium tracking-[0.01em] text-[#F9F4EE]/85">
+            <div className="inline-flex min-h-[44px] flex-wrap items-center justify-center gap-2.5 rounded-full border border-[#F9F4EE]/18 bg-[#F9F4EE]/[0.08] px-3.5 py-1.5 backdrop-blur-md sm:h-11 sm:gap-3 sm:py-0">
+              <span className="text-[13px] font-medium tracking-[0.01em] text-[#F9F4EE]/85">
                 Leads flow in from
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 {leadSources.map((source) => (
                   <Tooltip key={source.id}>
                     <TooltipTrigger asChild>
                       <button
                         type="button"
                         aria-label={source.ariaLabel}
-                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#F9F4EE]/16 bg-[#0E2A20]/70 text-[#F9F4EE] transition-colors duration-200 hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+                        className="flex h-7 w-7 items-center justify-center rounded-[8px] border border-[#F9F4EE]/16 bg-[#0E2A20]/70 text-[#F9F4EE] transition-colors duration-200 hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
                       >
                         {renderLeadIcon(source.icon)}
                       </button>

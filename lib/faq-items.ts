@@ -1,4 +1,5 @@
 import { homeContent } from '@/content/home';
+import { homeFaqContent } from '@/content/home-sections';
 import { pricingContent } from '@/content/pricing';
 import { trustContent } from '@/content/trust';
 
@@ -17,8 +18,8 @@ export interface GroupedFaqItem {
 }
 
 /**
- * Strictly derived from existing copy in content/home.ts, content/pricing.ts,
- * and content/trust.ts. No invented answers.
+ * Strictly derived from existing copy in content/home.ts, content/home-sections.ts,
+ * content/pricing.ts, and content/trust.ts. No invented answers.
  */
 export function getGroupedFaqItems(): GroupedFaqItem[] {
   const computerPillar = trustContent.pillars.find((p) => p.id === 'computer-access');
@@ -114,11 +115,47 @@ export function getGroupedFaqItems(): GroupedFaqItem[] {
       ]
     : [];
 
-  return [
+  const baseItems: GroupedFaqItem[] = [
     ...productItems,
     ...computerItems,
     ...pricingItems,
     ...dataItems,
     ...complianceItems,
   ];
+
+  const existingQuestions = new Set(
+    baseItems.map((item) => item.question.trim().toLowerCase()),
+  );
+
+  const mapToGroup = (id: string, category?: string): FaqGroupName => {
+    if (category === 'Plans' || id === 'free-trial' || id === 'setup-fee') {
+      return 'Pricing';
+    }
+    if (id === 'computer-safety' || id === 'computer-on') {
+      return 'Computer access';
+    }
+    if (id === 'client-data-private') {
+      return 'Data';
+    }
+    if (id === 'compliance-responsibility') {
+      return 'Compliance';
+    }
+    return 'Product';
+  };
+
+  const extraHomeFaqItems: GroupedFaqItem[] = [
+    ...homeFaqContent.mainItems,
+    ...homeFaqContent.moreItems,
+  ]
+    .filter((item) => !existingQuestions.has(item.question.trim().toLowerCase()))
+    .map((item) => ({
+      id: `home-faq-${item.id}`,
+      group: mapToGroup(item.id, item.category),
+      question: item.question,
+      answer: item.linkLabel
+        ? `${item.answer} ${item.linkLabel}`
+        : item.answer,
+    }));
+
+  return [...baseItems, ...extraHomeFaqItems];
 }

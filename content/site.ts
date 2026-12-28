@@ -7,25 +7,52 @@ const headerNavigation = [
   { label: 'Trust', href: '/trust' },
 ];
 
-const footerLinks = [
-  { label: 'How it works', href: '/#how-it-works' },
-  { label: 'Features', href: '/#features' },
-  { label: 'Solo agents', href: '/solo-agents' },
-  { label: 'Teams', href: '/teams' },
-  { label: 'Pricing', href: '/pricing' },
-  { label: 'Trust', href: '/trust' },
-  { label: 'FAQ', href: '/faq' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
-  { label: 'Privacy', href: '/privacy' },
-  { label: 'Terms', href: '/terms' },
-  { label: 'SMS terms', href: '/sms-terms' },
+const footerColumns = [
+  {
+    heading: 'Product',
+    links: [
+      { label: 'How it works', href: '/#how-it-works' },
+      { label: 'Features', href: '/#features' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: 'Free trial', href: '/start' },
+    ],
+  },
+  {
+    heading: 'Company',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Contact', href: '/contact' },
+      { label: 'FAQ', href: '/faq' },
+      { label: 'Trust', href: '/trust' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'SMS Terms', href: '/sms-terms' },
+    ],
+  },
 ];
+
+const footerLinks = footerColumns.flatMap((column) => column.links);
 
 export const siteContent: SiteContent = {
   name: 'mendly',
-  contactEmail: '[email]',
-  legalName: '[legal company name]',
+  contactEmail: '',
+  contactPhone: '',
+  legalName: '',
+  businessAddress: '',
+  domain: '',
+  bookingUrl: '',
+  socialLinks: {
+    linkedin: '',
+    instagram: '',
+    x: '',
+    youtube: '',
+    facebook: '',
+  },
   skipLink: 'Skip to content',
   navigation: headerNavigation,
   ctaLabels: {
@@ -38,8 +65,8 @@ export const siteContent: SiteContent = {
   },
   brand: {
     name: 'Mendly',
-    legalName: '[legal company name]',
-    supportEmail: '[email]',
+    legalName: '',
+    supportEmail: '',
     regionNote: 'Built for US real estate agents',
   },
   seo: {
@@ -57,15 +84,12 @@ export const siteContent: SiteContent = {
     menuCloseLabel: 'Close navigation menu',
   },
   footer: {
-    tagline: 'An AI assistant for real estate agents.',
+    tagline: 'An AI assistant for US real estate agents.',
     linksHeading: 'Links',
     links: footerLinks,
+    columns: footerColumns,
     legalHeading: 'Legal',
-    legalLinks: [
-      { label: 'Privacy', href: '/privacy' },
-      { label: 'Terms', href: '/terms' },
-      { label: 'SMS terms', href: '/sms-terms' },
-    ],
+    legalLinks: footerColumns[2].links,
     placeholderNote:
       'Bracketed fields indicate details awaiting final confirmation prior to public launch.',
     copyrightPrefix: '©',

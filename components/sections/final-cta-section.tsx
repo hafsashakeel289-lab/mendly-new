@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { Reveal } from '@/components/motion/reveal';
 import { Button } from '@/components/ui/button';
-import { Container } from '@/components/ui/container';
-import { Heading } from '@/components/ui/heading';
 import type { FinalCtaContent } from '@/types/content';
 
 interface FinalCtaSectionProps {
@@ -13,73 +11,40 @@ export function FinalCtaSection({ content }: FinalCtaSectionProps) {
   return (
     <section
       id="contact"
-      className="relative isolate scroll-mt-20 overflow-hidden bg-[#0E2A20] py-[var(--spacing-section-lg)] text-[#F9F4EE]"
+      aria-labelledby="final-cta-heading"
+      className="relative flex min-h-[60svh] scroll-mt-[72px] flex-col items-center justify-center bg-[#14362A] px-5 py-20 text-center text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-8 sm:py-24"
     >
-      {/* Subtle gold grain wave (zero Three.js, calm and still under reduced motion) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{
-          backgroundImage:
-            'radial-gradient(900px 360px at 50% 92%, rgba(239, 183, 72, 0.24), rgba(34, 79, 59, 0.36) 46%, transparent 78%)',
-        }}
-      />
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1440 320"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[240px] w-full opacity-55 sm:h-[280px]"
-      >
-        <defs>
-          <linearGradient id="mendly-gold-wave" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#EFB748" stopOpacity="0.06" />
-            <stop offset="45%" stopColor="#EFB748" stopOpacity="0.34" />
-            <stop offset="75%" stopColor="#224F3B" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#EFB748" stopOpacity="0.08" />
-          </linearGradient>
-          <filter id="mendly-gold-grain">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.85"
-              numOctaves="2"
-              stitchTiles="stitch"
-            />
-            <feColorMatrix type="saturate" values="0" />
-            <feComponentTransfer>
-              <feFuncA type="linear" slope="0.1" />
-            </feComponentTransfer>
-          </filter>
-        </defs>
-        <path
-          d="M0,210 C280,110 560,290 900,175 C1120,100 1290,190 1440,145 L1440,320 L0,320 Z"
-          fill="url(#mendly-gold-wave)"
-        />
-        <rect
-          width="1440"
-          height="320"
-          filter="url(#mendly-gold-grain)"
-          opacity="0.5"
-        />
-      </svg>
-
-      <Container width="narrow" className="relative z-10 text-center">
+      <div className="mx-auto w-full max-w-[1000px]">
         <Reveal y={16}>
-          <Heading as="h2" size="h1" tone="dark">
+          <h2
+            id="final-cta-heading"
+            className="font-[family-name:var(--font-poppins)] text-[clamp(28px,3.5vw,48px)] font-semibold leading-[1.1] tracking-[-0.025em] text-[#F9F4EE] lg:whitespace-nowrap"
+          >
             {content.heading}
-          </Heading>
-          <div className="mt-9">
+          </h2>
+          <p className="mx-auto mt-4 max-w-[48ch] text-[16px] leading-[1.6] text-[#DCE5DA]/86 sm:mt-5 sm:text-[17px]">
+            {content.note}
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:mt-9 sm:flex-row sm:gap-7">
             <Button
               asChild
               variant="primary"
               size="lg"
-              className="rounded-full px-8 transition-transform duration-200 hover:-translate-y-0.5"
+              className="w-full rounded-full px-8 sm:w-auto"
             >
               <Link href={content.ctaHref}>{content.ctaLabel}</Link>
             </Button>
+            {content.secondaryLabel && content.secondaryHref ? (
+              <Link
+                href={content.secondaryHref}
+                className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-[#F9F4EE] underline-offset-4 transition-colors hover:text-[#EFB748] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748]"
+              >
+                {content.secondaryLabel}
+              </Link>
+            ) : null}
           </div>
-          <p className="mt-5 text-sm text-[#DCE5DA]/78">{content.note}</p>
         </Reveal>
-      </Container>
+      </div>
     </section>
   );
 }

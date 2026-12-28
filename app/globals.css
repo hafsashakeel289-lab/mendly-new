@@ -325,3 +325,14 @@ h6 {
     transform: translateY(calc(-100% - var(--gap)));
   }
 }
+
+/* Active trust card 6s gold progress line */
+@keyframes trust-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+

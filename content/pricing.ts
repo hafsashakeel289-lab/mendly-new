@@ -24,9 +24,12 @@ export interface PricingPlan {
   cadence: string;
   setup: string;
   users: string;
+  setupAndUsersLine: string;
   tagline: string;
   trialLabel: string;
   whoItIsFor: string;
+  cardBullets: string[];
+  monthlyLine: string;
   limitsSummary: string;
   monthlyLimits: {
     followUps: number;
@@ -65,6 +68,8 @@ export interface PricingPageContent {
   eyebrow: string;
   heading: string;
   subheading: string;
+  homeTitle: string;
+  homeLine: string;
   trialNote: string;
   recommendedLabel: string;
   setupLabel: string;
@@ -103,6 +108,9 @@ export const pricingContent: PricingPageContent = {
   heading: 'Simple monthly plans.',
   subheading:
     'Try Mendly free for 7 days. Guided setup is part of getting started.',
+  homeTitle: 'Three plans, one clear path',
+  homeLine:
+    'Every plan starts with a 7-day free trial. Each step includes everything before it.',
   trialNote: '[card requirement and when setup fee is charged]',
   recommendedLabel: 'Recommended',
   setupLabel: 'Setup',
@@ -116,37 +124,82 @@ export const pricingContent: PricingPageContent = {
       cadence: '/month',
       setup: '$199 setup',
       users: '1 user',
+      setupAndUsersLine: '$199 setup, 1 user',
       tagline: 'Get your time back',
       trialLabel: '7-day free trial',
-      whoItIsFor:
-        'Solo agents who want an assistant for daily writing, follow-ups, and file lookup without hiring one.',
-      limitsSummary: '20 listings · 10 research briefs · 30 follow-up drafts / month',
+      whoItIsFor: 'For solo agents getting organized.',
+      cardBullets: [
+        'Computer assistant',
+        'Listings and research',
+        'Follow-up drafts',
+      ],
+      monthlyLine: 'Monthly: 20 listings, 10 briefs, 30 follow-ups',
+      limitsSummary: 'Monthly: 20 listings, 10 briefs, 30 follow-ups',
       monthlyLimits: {
         followUps: 30,
         listings: 20,
         researchBriefs: 10,
       },
       whatYouGet: [
-        { id: 'chat-files', label: 'Chat assistant and files', status: 'live' },
-        { id: 'listings', label: '20 listing descriptions a month', status: 'live' },
-        { id: 'briefs', label: '10 research briefs a month', status: 'live' },
-        { id: 'follow-ups', label: '30 follow-up drafts a month', status: 'live' },
-        { id: 'approvals', label: 'Approvals, stop button, activity log', status: 'live' },
-        { id: 'client-list', label: 'Simple client list', status: 'live' },
-        { id: 'weekly-summary', label: 'Weekly summary', status: 'live' },
+        {
+          id: 'voice-text',
+          label: 'personal assistant by text and voice',
+          status: 'live',
+        },
+        {
+          id: 'files-email',
+          label: 'computer files and email tasks',
+          status: 'live',
+        },
+        { id: 'listings', label: '20 listing descriptions', status: 'live' },
+        { id: 'briefs', label: '10 property research briefs', status: 'live' },
+        { id: 'follow-ups', label: '30 follow-up drafts', status: 'live' },
+        {
+          id: 'client-list',
+          label: 'simple client list "Who do I follow up today?"',
+          status: 'live',
+        },
+        { id: 'recaps', label: 'call and showing recaps', status: 'live' },
+        { id: 'scheduling', label: 'scheduling meetings', status: 'live' },
+        {
+          id: 'approvals',
+          label: 'approval queue and dashboard',
+          status: 'live',
+        },
+        {
+          id: 'stop-log',
+          label: 'instant stop button and activity log',
+          status: 'live',
+        },
+        { id: 'weekly-summary', label: 'weekly summary', status: 'live' },
       ],
       valueRows: [
         {
-          id: 'assistant-admin',
-          problem: 'Writing listings and recaps piles up after showings.',
-          whatMendlyDoes: 'Drafts copy and updates from your text or voice note.',
-          benefit: 'Less retyping at night and faster drafts to review.',
+          id: 'assistant-voice',
+          problem: 'You cannot type at a showing or while driving',
+          whatMendlyDoes: 'Turns voice notes into tasks and computer actions',
+          benefit: 'Work moves while you are away from your desk',
         },
         {
-          id: 'assistant-files',
-          problem: 'Disclosures and docs sit on your laptop at home.',
-          whatMendlyDoes: 'Finds files in folders you allow and sends them to chat.',
-          benefit: 'Answer client requests while out of the office.',
+          id: 'assistant-listings',
+          problem: 'Writing listings takes too long',
+          whatMendlyDoes:
+            'Drafts descriptions in your tone from address and features',
+          benefit: 'A polished listing ready to edit',
+        },
+        {
+          id: 'assistant-prep',
+          problem: 'Call prep means many open tabs',
+          whatMendlyDoes:
+            'Builds a one-page brief from public data and your notes',
+          benefit: 'Walk in prepared',
+        },
+        {
+          id: 'assistant-followups',
+          problem: 'Follow-ups slip after a busy day',
+          whatMendlyDoes:
+            'Answers "Who do I follow up today?" and drafts the message',
+          benefit: 'Fewer forgotten buyers and sellers',
         },
       ],
       ctaLabel: 'Start free trial',
@@ -162,39 +215,104 @@ export const pricingContent: PricingPageContent = {
       cadence: '/month',
       setup: '$499 setup',
       users: '1 user',
+      setupAndUsersLine: '$499 setup, 1 user',
       tagline: 'Stop losing leads',
       trialLabel: '7-day free trial',
-      whoItIsFor:
-        'Active solo agents managing steady inbound leads who need faster replies, scoring, and one CRM connected.',
-      limitsSummary: '50 listings · 25 research briefs · 150 follow-up drafts / month',
+      whoItIsFor: 'For agents who cannot afford to lose a lead.',
+      cardBullets: [
+        'Everything in Assistant',
+        'Lead replies and scoring',
+        'Client book and daily briefs',
+      ],
+      monthlyLine: 'Monthly: 50 listings, 25 briefs, 150 follow-ups',
+      limitsSummary: 'Monthly: 50 listings, 25 briefs, 150 follow-ups',
       monthlyLimits: {
         followUps: 150,
         listings: 50,
         researchBriefs: 25,
       },
       whatYouGet: [
-        { id: 'chat-files', label: 'Chat assistant and files', status: 'live' },
-        { id: 'listings', label: '50 listing descriptions a month', status: 'live' },
-        { id: 'briefs', label: '25 research briefs a month', status: 'live' },
-        { id: 'follow-ups', label: '150 follow-up drafts a month', status: 'live' },
-        { id: 'approvals', label: 'Approvals, stop button, activity log', status: 'live' },
-        { id: 'client-book', label: 'Full client book', status: 'live' },
-        { id: 'lead-scoring', label: 'Lead replies and scoring', status: 'live' },
-        { id: 'reports', label: 'Briefs and visual reports', status: 'live' },
-        { id: 'crm-one', label: 'One supported CRM connected', status: 'comingSoon' },
+        {
+          id: 'assistant-browser',
+          label: 'everything in Assistant, with browser tasks',
+          status: 'live',
+        },
+        {
+          id: 'limits',
+          label: '50 listings, 25 briefs, 150 follow-ups',
+          status: 'live',
+        },
+        {
+          id: 'lead-qual',
+          label: 'lead qualification replies',
+          status: 'live',
+        },
+        {
+          id: 'scoring',
+          label: 'Hot, Warm, Follow-up scoring with reasons',
+          status: 'live',
+        },
+        {
+          id: 'morning-evening',
+          label: 'morning call list and evening wrap',
+          status: 'live',
+        },
+        {
+          id: 'client-book',
+          label: 'client book, imports and key-date reminders',
+          status: 'live',
+        },
+        {
+          id: 'social',
+          label: 'social posts, scripts and market updates',
+          status: 'live',
+        },
+        {
+          id: 'sms-email',
+          label: 'SMS and email lead replies',
+          status: 'live',
+        },
+        {
+          id: 'showing-booker',
+          label: 'showing booker, consent and opt-out tracking',
+          status: 'live',
+        },
+        {
+          id: 'value-report',
+          label: 'monthly value report with charts',
+          status: 'live',
+        },
+        {
+          id: 'crm-one',
+          label: 'one CRM: HubSpot, Salesforce or Pipedrive',
+          status: 'live',
+        },
       ],
       valueRows: [
         {
-          id: 'growth-leads',
-          problem: 'New leads wait hours for a first reply during tours.',
-          whatMendlyDoes: 'Scores inquiries and prepares reply drafts for your OK.',
-          benefit: 'One place for leads so hot inquiries get noticed first.',
+          id: 'growth-enquiries',
+          problem: 'New enquiries wait while you are busy',
+          whatMendlyDoes:
+            'Drafts a reply with buy or rent, budget and viewing questions',
+          benefit: 'Faster first response',
         },
         {
-          id: 'growth-followup',
-          problem: 'Follow-ups slip between active buyers and past clients.',
-          whatMendlyDoes: 'Ranks who to reach today and drafts messages in your voice.',
-          benefit: 'Stay consistent without staring at a blank screen.',
+          id: 'growth-priority',
+          problem: 'You do not know who to call first',
+          whatMendlyDoes: 'Ranks leads and explains each score',
+          benefit: 'Your best hours go to serious buyers',
+        },
+        {
+          id: 'growth-past-clients',
+          problem: 'Past clients forget you',
+          whatMendlyDoes: 'Reminds you and drafts a personal message',
+          benefit: 'More repeat and referral chances',
+        },
+        {
+          id: 'growth-posting',
+          problem: 'Posting every week is hard',
+          whatMendlyDoes: 'Prepares captions, scripts and monthly updates',
+          benefit: 'Stay visible with less effort',
         },
       ],
       ctaLabel: 'Start free trial',
@@ -206,43 +324,110 @@ export const pricingContent: PricingPageContent = {
       price: '$499',
       monthlyPrice: 499,
       cadence: '/month',
-      setup: 'setup from $1,500',
-      users: 'up to 5 users then $79 each',
+      setup: 'From $1,500 setup',
+      users: 'up to 5 users, extra users $79',
+      setupAndUsersLine: 'From $1,500 setup, up to 5 users, extra users $79',
       tagline: 'Run the whole business',
       trialLabel: '7-day free trial',
-      whoItIsFor:
-        'Small teams that want clear lead ownership, shared monthly allowances, deal tracking, roles, and reporting.',
-      limitsSummary: '150 listings · 75 research briefs · 500 follow-up drafts shared / month',
+      whoItIsFor: 'For small teams that share leads and deals.',
+      cardBullets: [
+        'Everything in Growth',
+        'Deals, roles, deeper scoring',
+        'Your dashboard, CRMs and MLS',
+      ],
+      monthlyLine: 'Monthly, shared: 150 listings, 75 briefs, 500 follow-ups',
+      limitsSummary: 'Monthly, shared: 150 listings, 75 briefs, 500 follow-ups',
       monthlyLimits: {
         followUps: 500,
         listings: 150,
         researchBriefs: 75,
       },
       whatYouGet: [
-        { id: 'chat-files', label: 'Chat assistant and files', status: 'live' },
-        { id: 'listings', label: '150 listing descriptions a month shared', status: 'live' },
-        { id: 'briefs', label: '75 research briefs a month shared', status: 'live' },
-        { id: 'follow-ups', label: '500 follow-up drafts a month shared', status: 'live' },
-        { id: 'approvals', label: 'Approvals, stop button, activity log', status: 'live' },
-        { id: 'client-book', label: 'Full client book', status: 'live' },
-        { id: 'lead-scoring', label: 'Deeper lead replies and scoring', status: 'live' },
-        { id: 'reports', label: 'Briefs and visual reports', status: 'live' },
-        { id: 'crm-multi', label: 'Multiple supported CRMs', status: 'comingSoon' },
-        { id: 'deals-roles', label: 'Deals, roles, transcripts', status: 'live' },
-        { id: 'dashboard-mls', label: 'Your dashboard and MLS (where possible)', status: 'comingSoon' },
+        {
+          id: 'growth-custom',
+          label: 'everything in Growth, plus custom commands',
+          status: 'live',
+        },
+        {
+          id: 'limits-shared',
+          label: '150 listings, 75 briefs, 500 follow-ups, shared',
+          status: 'live',
+        },
+        {
+          id: 'deal-tracking',
+          label: 'deal tracking from offer to transfer',
+          status: 'live',
+        },
+        {
+          id: 'commission',
+          label: 'commission split calculations',
+          status: 'live',
+        },
+        {
+          id: 'rotation',
+          label: 'round-robin lead rotation',
+          status: 'live',
+        },
+        {
+          id: 'call-logging',
+          label: 'call logging and AI transcripts',
+          status: 'live',
+        },
+        {
+          id: 'roles',
+          label: 'views for agents, managers and admins',
+          status: 'live',
+        },
+        {
+          id: 'ask-business',
+          label: 'ask your business, reports with charts',
+          status: 'live',
+        },
+        {
+          id: 'deeper-scoring',
+          label: 'deeper scoring from portal activity and chat sentiment',
+          status: 'live',
+        },
+        {
+          id: 'existing-dashboard',
+          label: 'connect your existing dashboard',
+          status: 'live',
+        },
+        {
+          id: 'crms',
+          label: 'HubSpot, Salesforce, Pipedrive',
+          status: 'live',
+        },
+        {
+          id: 'mls',
+          label: 'MLS if approved',
+          status: 'live',
+        },
       ],
       valueRows: [
         {
-          id: 'team-ownership',
-          problem: 'Leads bounce around with unclear ownership across agents.',
-          whatMendlyDoes: 'Tracks lead owners, deal stages, and team activity logs.',
-          benefit: 'See who owns each lead and where every deal stands.',
+          id: 'team-rotation',
+          problem: 'Leads are shared unfairly or missed',
+          whatMendlyDoes: 'Rotates new leads and shows who owns each one',
+          benefit: 'Clear ownership and fewer gaps',
         },
         {
-          id: 'team-scale',
-          problem: 'Drafting and reporting take time from coaching and closings.',
-          whatMendlyDoes: 'Shares drafting limits, briefs, and transcripts across the team.',
-          benefit: 'Consistent follow-up without extra manual spreadsheets.',
+          id: 'team-deals',
+          problem: "Deal status lives in people's heads",
+          whatMendlyDoes: 'Tracks every stage and works out splits',
+          benefit: 'Fewer surprises before closing',
+        },
+        {
+          id: 'team-managers',
+          problem: 'Managers chase agents for updates',
+          whatMendlyDoes: 'Answers by chat and shows visual reports',
+          benefit: 'Decisions without meetings',
+        },
+        {
+          id: 'team-calls',
+          problem: 'Call details are lost',
+          whatMendlyDoes: 'Logs calls and writes transcripts, with consent',
+          benefit: 'A record the whole team can use',
         },
       ],
       ctaLabel: 'Start free trial',

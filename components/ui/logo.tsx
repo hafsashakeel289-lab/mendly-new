@@ -9,9 +9,9 @@ export interface MendlyLogoProps {
 }
 
 /**
- * Inline mendly. wordmark styled after /public/assets/aistudio/logo_2a03159a.jpg
- * with the gold dot kept as a separate SVG circle element ([data-logo-dot])
- * so motion can animate it independently.
+ * Inline mendly. wordmark with the gold dot rendered as a separate element
+ * ([data-logo-dot]) touching the word on the baseline so font-metric drift
+ * never creates a gap and motion can animate it independently.
  */
 export function MendlyLogo({
   variant = 'light',
@@ -20,38 +20,29 @@ export function MendlyLogo({
   height = 30,
 }: MendlyLogoProps) {
   const textColor = variant === 'light' ? '#F9F4EE' : '#1C4932';
-  const width = Math.round((212 / 56) * height);
+  const fontSize = Math.round(height * 0.82);
 
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 212 56"
-      width={width}
-      height={height}
+    <span
       role="img"
       aria-label="mendly."
-      className={cn('block shrink-0', className)}
+      className={cn(
+        'inline-flex shrink-0 select-none items-center font-[family-name:var(--font-poppins)] font-bold leading-none tracking-[-0.04em]',
+        className,
+      )}
+      style={{ color: textColor, fontSize: `${fontSize}px`, height: `${height}px` }}
     >
-      <g fill={textColor}>
-        <text
-          x="2"
-          y="39"
-          fontFamily="var(--font-poppins), Poppins, ui-sans-serif, system-ui, sans-serif"
-          fontSize="42"
-          fontWeight="700"
-          letterSpacing="-1.6"
-        >
-          mendly
-        </text>
-      </g>
-      <circle
-        data-logo-dot=""
-        cx="192"
-        cy="34"
-        r="6.2"
-        fill="#EFB748"
-        className={cn(animatedDot && 'mendly-dot-animated')}
-      />
-    </svg>
+      <span className="inline-flex items-baseline leading-none">
+        mendly
+        <span
+          data-logo-dot=""
+          aria-hidden="true"
+          className={cn(
+            'ml-[0.03em] inline-block h-[0.23em] w-[0.23em] shrink-0 rounded-full bg-[#EFB748]',
+            animatedDot && 'mendly-dot-animated',
+          )}
+        />
+      </span>
+    </span>
   );
 }

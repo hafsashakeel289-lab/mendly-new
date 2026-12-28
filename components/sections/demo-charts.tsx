@@ -126,20 +126,20 @@ export function DemoCharts({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid min-h-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:flex-1 lg:gap-2.5">
       {/* Bar chart: new leads Mon–Fri */}
       <div
-        className={`rounded-[16px] border p-3.5 transition-colors duration-500 ${
+        className={`flex min-h-0 flex-col rounded-[14px] border p-2.5 transition-colors duration-500 [@media(max-height:749px)]:p-2 ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
         }`}
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h4 className="font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-tight text-[#F9F4EE]">
+        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 [@media(max-height:749px)]:mb-1">
+          <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-tight tracking-tight text-[#F9F4EE]">
             {barTitle}
           </h4>
-          <span className="text-[11px] font-medium tabular-nums text-[#EFB748]">
+          <span className="text-[11px] font-medium leading-tight tabular-nums text-[#EFB748]">
             {useUpdatedData ? 'Fri +1' : 'Mon–Fri'}
           </span>
         </div>
@@ -150,12 +150,12 @@ export function DemoCharts({
 
         <ChartContainer
           config={barChartConfig}
-          className="h-[136px] w-full"
+          className="h-[112px] w-full shrink-0 lg:h-full lg:min-h-[116px] lg:flex-1 lg:shrink [@media(max-height:749px)]:lg:min-h-[96px]"
           aria-label={useUpdatedData ? barSummaryUpdated : barSummaryBase}
         >
           <BarChart
             data={barSeries}
-            margin={{ top: 8, right: 4, left: -24, bottom: 0 }}
+            margin={{ top: 6, right: 4, left: -24, bottom: 0 }}
           >
             <CartesianGrid
               vertical={false}
@@ -201,17 +201,17 @@ export function DemoCharts({
 
       {/* Donut chart: lead sources */}
       <div
-        className={`rounded-[16px] border p-3.5 transition-colors duration-500 ${
+        className={`flex min-h-0 flex-col rounded-[14px] border p-2.5 transition-colors duration-500 [@media(max-height:749px)]:p-2 ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
         }`}
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h4 className="font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-tight text-[#F9F4EE]">
+        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 [@media(max-height:749px)]:mb-1">
+          <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-tight tracking-tight text-[#F9F4EE]">
             {donutTitle}
           </h4>
-          <span className="text-[11px] font-medium tabular-nums text-[#DCE5DA]/80">
+          <span className="text-[11px] font-medium leading-tight tabular-nums text-[#DCE5DA]/80">
             {highlightReport ? 'Top: Website (5)' : `${totalLeads} total`}
           </span>
         </div>
@@ -220,10 +220,10 @@ export function DemoCharts({
           {useUpdatedData ? donutSummaryUpdated : donutSummaryBase}
         </p>
 
-        <div className="grid h-[136px] grid-cols-[120px_1fr] items-center gap-2 sm:grid-cols-[112px_1fr] xl:grid-cols-[132px_1fr]">
+        <div className="grid h-[112px] min-h-0 shrink-0 grid-cols-[108px_1fr] items-center gap-2 lg:h-full lg:min-h-[116px] lg:flex-1 lg:shrink lg:grid-cols-[minmax(96px,44%)_1fr] [@media(max-height:749px)]:lg:min-h-[96px]">
           <ChartContainer
             config={donutConfig}
-            className="h-[132px] w-full"
+            className="h-[112px] w-full lg:h-full"
             aria-label={useUpdatedData ? donutSummaryUpdated : donutSummaryBase}
           >
             <PieChart>
@@ -234,8 +234,8 @@ export function DemoCharts({
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={32}
-                outerRadius={48}
+                innerRadius="52%"
+                outerRadius="82%"
                 paddingAngle={2}
                 stroke="none"
                 shape={renderDonutSector}
@@ -250,7 +250,7 @@ export function DemoCharts({
             </PieChart>
           </ChartContainer>
 
-          <ul className="space-y-1 text-[11px] leading-tight">
+          <ul className="space-y-0.5 text-[11px] leading-tight lg:space-y-1 xl:text-[12px]">
             {donutSeries.map((entry) => {
               const emphasize =
                 (highlightReport && entry.id === 'website') ||
