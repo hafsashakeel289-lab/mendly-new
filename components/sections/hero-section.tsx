@@ -1,453 +1,517 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { Check, Pencil, RotateCcw } from 'lucide-react';
+import { Mail, MessageSquare } from 'lucide-react';
+import { FaWhatsapp } from 'react-icons/fa6';
 import {
   gsap,
   registerGsapPlugins,
-  SplitText,
   useGSAP,
 } from '@/components/motion/gsap-register';
 import { useReducedMotion } from '@/components/motion/use-reduced-motion';
-import { HeroParticles } from '@/components/three/hero-particles';
-import { Button } from '@/components/ui/button';
-import { Container } from '@/components/ui/container';
-import { Eyebrow } from '@/components/ui/eyebrow';
-import { MendlyLogo } from '@/components/ui/logo';
-import type { HeroContent } from '@/types/content';
+import { Marquee } from '@/components/ui/marquee';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import type { HeroContent, LeadSourceIconKey, LeadSourceItem } from '@/types/content';
 
 interface HeroSectionProps {
   content: HeroContent;
+  heroPhotos: string[];
+  leadSources: LeadSourceItem[];
 }
 
-export function HeroSection({ content }: HeroSectionProps) {
+const PLACEHOLDER_SHADES = ['#14362A', '#194032', '#1C4737', '#133227', '#1A4435', '#15392C'];
+const TILES_PER_ROW = 6;
+
+function renderLeadIcon(icon: LeadSourceIconKey) {
+  switch (icon) {
+    case 'email':
+      return <Mail className="h-4 w-4" aria-hidden="true" />;
+    case 'sms':
+      return <MessageSquare className="h-4 w-4" aria-hidden="true" />;
+    case 'whatsapp':
+      return <FaWhatsapp className="h-4 w-4" aria-hidden="true" />;
+  }
+}
+
+interface PhotoWallRowProps {
+  photos: string[];
+  rowIndex: number;
+  durationClass: string;
+  reverse?: boolean;
+  paused: boolean;
+  extraClassName?: string;
+}
+
+function PhotoWallRow({
+  photos,
+  rowIndex,
+  durationClass,
+  reverse = false,
+  paused,
+  extraClassName,
+}: PhotoWallRowProps) {
+  const hasPhotos = photos.length > 0;
+  const tileCount = hasPhotos ? Math.max(TILES_PER_ROW, photos.length) : TILES_PER_ROW;
+
+  return (
+    <Marquee
+      reverse={reverse}
+      repeat={4}
+      className={[
+        'p-0 [--gap:24px]',
+        durationClass,
+        paused ? '[&>div]:[animation-play-state:paused]' : '',
+        extraClassName ?? '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      {Array.from({ length: tileCount }, (_, i) => {
+        const shade = PLACEHOLDER_SHADES[(i + rowIndex * 2) % PLACEHOLDER_SHADES.length];
+        const photoSrc = hasPhotos
+          ? photos[(i + rowIndex * 2) % photos.length]
+          : null;
+
+        return (
+          <div
+            key={`${rowIndex}-${i}`}
+            className="relative h-[184px] w-[256px] shrink-0 overflow-hidden rounded-[16px] border border-[#F9F4EE]/[0.06] sm:h-[212px] sm:w-[296px] lg:h-[244px] lg:w-[340px] xl:h-[276px] xl:w-[386px]"
+            style={{ backgroundColor: shade }}
+          >
+            {photoSrc ? (
+              <Image
+                src={photoSrc}
+                alt=""
+                aria-hidden="true"
+                fill
+                loading="lazy"
+                sizes="(max-width: 640px) 256px, (max-width: 1024px) 296px, (max-width: 1280px) 340px, 386px"
+                referrerPolicy="no-referrer"
+                className="object-cover"
+              />
+            ) : null}
+          </div>
+        );
+      })}
+    </Marquee>
+  );
+}
+
+export function HeroSection({
+  content,
+  heroPhotos,
+  leadSources,
+}: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const heroContentRef = useRef<HTMLDivElement>(null);
-  const particlesParallaxRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wallParallaxRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const boxWrapRef = useRef<HTMLSpanElement>(null);
   const boxRef = useRef<SVGSVGElement>(null);
   const prefersReduced = useReducedMotion();
+  const [inView, setInView] = useState(true);
+  const [boxSize, setBoxSize] = useState({ w: 400, h: 96 });
 
-  // Phone mockup typing state — always starts readable at full message for SSR/no-JS
-  // and plays the progressive typing animation once mounted on non-reduced motion.
-  const [typedAgentLen, setTypedAgentLen] = useState(
-    content.phone.agentMessage.length,
-  );
-  const [typedMendlyLen, setTypedMendlyLen] = useState(
-    content.phone.mendlyMessage.length,
-  );
-  const [showActions, setShowActions] = useState(true);
-  const [previewState, setPreviewState] = useState<'idle' | 'approved' | 'editing'>(
-    'idle',
-  );
+  useEffect(() => {
+    const el = boxWrapRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setBoxSize({ w: Math.round(rect.width), h: Math.round(rect.height) });
+      }
+    };
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    const raf = window.requestAnimationFrame(update);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
 
-  // Entrance: masked SplitText word rise + DrawSVG box (power3.out, no bounce).
-  // Scroll: separate wrappers so no two animations ever share the same element.
+  // Pause marquee rows when hero scrolls off screen
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setInView(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.01 },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // One-time staggered entrance (H1 remains visible without JS because gsap.from runs after mount)
+  // + slow scroll parallax on the photo wall wrapper (never stacked on the same element).
   useGSAP(
     () => {
       registerGsapPlugins();
-      if (prefersReduced || !sectionRef.current || !headingRef.current) {
+      const section = sectionRef.current;
+      if (prefersReduced || !section) {
         return;
       }
 
-      const mm = gsap.matchMedia();
-
-      // 1) Calm entrance (all viewports with motion enabled)
-      const splitTargets =
-        headingRef.current.querySelectorAll<HTMLElement>('[data-split-part]');
-      const splits: SplitText[] = [];
-      const words: Element[] = [];
-
-      splitTargets.forEach((node) => {
-        const s = SplitText.create(node, {
-          type: 'words',
-          mask: 'words',
-          wordsClass: 'inline-block will-change-transform',
-        });
-        splits.push(s);
-        words.push(...s.words);
-      });
-
-      const introTl = gsap.timeline({ delay: 0.08 });
-
-      if (words.length > 0) {
-        introTl.from(words, {
-          yPercent: 108,
-          duration: 0.76,
-          ease: 'power3.out',
-          stagger: 0.04,
-          clearProps: 'transform',
-        });
-      }
-
-      if (boxRef.current) {
-        const rect = boxRef.current.querySelector('[data-box-outline]');
-        const handles = boxRef.current.querySelectorAll('[data-box-handle]');
-
-        if (rect) {
-          introTl.from(
-            rect,
-            {
-              drawSVG: '0%',
+      const items = section.querySelectorAll<HTMLElement>('[data-hero-enter]');
+      const introTween =
+        items.length > 0
+          ? gsap.from(items, {
+              y: 24,
+              opacity: 0,
               duration: 0.72,
+              stagger: 0.1,
               ease: 'power3.out',
-            },
-            '-=0.3',
-          );
-        }
+              clearProps: 'transform,opacity',
+            })
+          : null;
 
+      // Restore highlight box draw after headline appears (~0.8s draw, then 4 corner handles)
+      const boxTl = gsap.timeline({ delay: 0.55 });
+      if (boxRef.current) {
+        const outline = boxRef.current.querySelector('[data-box-outline]');
+        const handles = section.querySelectorAll<HTMLElement>('[data-box-handle]');
+        if (outline) {
+          boxTl.from(outline, {
+            drawSVG: '0%',
+            duration: 0.8,
+            ease: 'power2.inOut',
+          });
+        }
         if (handles.length > 0) {
-          introTl.from(
+          boxTl.from(
             handles,
             {
-              scale: 0.5,
+              scale: 0.4,
               opacity: 0,
-              duration: 0.34,
+              duration: 0.3,
               stagger: 0.04,
               ease: 'power3.out',
-              transformOrigin: 'center center',
+              clearProps: 'transform,opacity',
             },
-            '-=0.28',
+            '-=0.1',
           );
         }
       }
 
-      // 2) Desktop scroll choreography: gentle scale/fade on content wrapper + slower particle drift on separate wrapper
+      const mm = gsap.matchMedia();
       mm.add('(min-width: 768px)', () => {
-        const cleanups: Array<() => void> = [];
-
-        if (heroContentRef.current) {
-          const contentTween = gsap.to(heroContentRef.current, {
-            scale: 0.94,
-            opacity: 0.32,
-            y: 44,
-            ease: 'none',
-            transformOrigin: 'center top',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-          cleanups.push(() => {
-            contentTween.scrollTrigger?.kill();
-            contentTween.kill();
-            gsap.set(heroContentRef.current, { clearProps: 'transform,opacity' });
-          });
+        const wall = wallParallaxRef.current;
+        if (!wall) {
+          return;
         }
 
-        if (particlesParallaxRef.current) {
-          const particleTween = gsap.to(particlesParallaxRef.current, {
-            y: 56,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: 'top top',
-              end: 'bottom top',
-              scrub: 1,
-              invalidateOnRefresh: true,
-            },
-          });
-          cleanups.push(() => {
-            particleTween.scrollTrigger?.kill();
-            particleTween.kill();
-            gsap.set(particlesParallaxRef.current, { clearProps: 'transform' });
-          });
-        }
+        const wallTween = gsap.to(wall, {
+          y: 56,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 1,
+            invalidateOnRefresh: true,
+          },
+        });
 
         return () => {
-          cleanups.forEach((fn) => fn());
+          wallTween.scrollTrigger?.kill();
+          wallTween.kill();
+          gsap.set(wall, { clearProps: 'transform' });
         };
       });
 
       return () => {
-        introTl.kill();
-        splits.forEach((s) => s.revert());
+        introTween?.kill();
+        boxTl.kill();
         mm.revert();
       };
     },
     { scope: sectionRef, dependencies: [prefersReduced] },
   );
 
-  // Chat typing animation inside the HTML phone mockup
+  // Desktop-only slow mouse-following glow (zero React re-renders)
   useEffect(() => {
-    if (prefersReduced) {
+    const glow = glowRef.current;
+    const section = sectionRef.current;
+    if (prefersReduced || !glow || !section) {
       return;
     }
 
-    const agentFull = content.phone.agentMessage;
-    const mendlyFull = content.phone.mendlyMessage;
-    const timers: number[] = [];
+    const desktopPointer = window.matchMedia('(min-width: 768px) and (pointer: fine)');
+    if (!desktopPointer.matches) {
+      return;
+    }
 
-    const startTimer = window.setTimeout(() => {
-      setTypedAgentLen(0);
-      setTypedMendlyLen(0);
-      setShowActions(false);
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let rafId = 0;
+    let running = false;
 
-      let aIdx = 0;
-      const agentTick = () => {
-        aIdx += 1;
-        setTypedAgentLen(aIdx);
-        if (aIdx < agentFull.length) {
-          timers.push(window.setTimeout(agentTick, 24));
-        } else {
-          // Pause briefly before Mendly types reply
-          timers.push(window.setTimeout(mendlyTick, 360));
-        }
-      };
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.045;
+      currentY += (targetY - currentY) * 0.045;
+      glow.style.transform = `translate3d(${currentX.toFixed(1)}px, ${currentY.toFixed(1)}px, 0)`;
 
-      let mIdx = 0;
-      const mendlyTick = () => {
-        mIdx += 1;
-        setTypedMendlyLen(mIdx);
-        if (mIdx < mendlyFull.length) {
-          timers.push(window.setTimeout(mendlyTick, 34));
-        } else {
-          timers.push(
-            window.setTimeout(() => {
-              setShowActions(true);
-            }, 160),
-          );
-        }
-      };
+      if (Math.abs(targetX - currentX) > 0.3 || Math.abs(targetY - currentY) > 0.3) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        running = false;
+      }
+    };
 
-      timers.push(window.setTimeout(agentTick, 180));
-    }, 320);
+    const schedule = () => {
+      if (!running && inView && !document.hidden) {
+        running = true;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
 
-    timers.push(startTimer);
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = section.getBoundingClientRect();
+      targetX = (event.clientX - (rect.left + rect.width / 2)) * 0.28;
+      targetY = (event.clientY - (rect.top + rect.height / 2)) * 0.22;
+      schedule();
+    };
+
+    const onPointerLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      schedule();
+    };
+
+    section.addEventListener('pointermove', onPointerMove, { passive: true });
+    section.addEventListener('pointerleave', onPointerLeave, { passive: true });
 
     return () => {
-      timers.forEach((id) => window.clearTimeout(id));
+      window.cancelAnimationFrame(rafId);
+      section.removeEventListener('pointermove', onPointerMove);
+      section.removeEventListener('pointerleave', onPointerLeave);
     };
-  }, [prefersReduced, content.phone.agentMessage, content.phone.mendlyMessage]);
+  }, [prefersReduced, inView]);
 
-  const displayedAgent = prefersReduced
-    ? content.phone.agentMessage
-    : content.phone.agentMessage.slice(0, typedAgentLen);
-  const displayedMendly = prefersReduced
-    ? content.phone.mendlyMessage
-    : content.phone.mendlyMessage.slice(0, typedMendlyLen);
-  const actionsVisible = prefersReduced || showActions;
+  const rowsPaused = prefersReduced || !inView;
 
   return (
     <section
       ref={sectionRef}
       id="top"
-      className="relative isolate overflow-clip bg-[#0E2A20] pb-20 pt-28 text-[#F9F4EE] sm:pb-24 sm:pt-32 lg:pb-28 lg:pt-36"
+      className="relative isolate flex min-h-[100svh] w-full items-center justify-center overflow-clip bg-[#0E2A20] px-[var(--spacing-container-x)] pb-20 pt-28 text-[#F9F4EE] sm:pb-24 sm:pt-32"
     >
-      {/* Soft gold and green radial glow */}
+      {/* Layer 2: Tilted photo wall in its own scroll parallax wrapper */}
+      <div
+        ref={wallParallaxRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-y-12 inset-x-0 -z-30 overflow-hidden will-change-transform"
+      >
+        <div className="flex h-full w-full -rotate-[8deg] scale-[1.24] flex-col justify-center gap-6">
+          <PhotoWallRow
+            photos={heroPhotos}
+            rowIndex={0}
+            durationClass="[--duration:68s]"
+            paused={rowsPaused}
+          />
+          <PhotoWallRow
+            photos={heroPhotos}
+            rowIndex={1}
+            durationClass="[--duration:76s]"
+            reverse
+            paused={rowsPaused}
+          />
+          <PhotoWallRow
+            photos={heroPhotos}
+            rowIndex={2}
+            durationClass="[--duration:62s]"
+            paused={rowsPaused}
+            extraClassName="hidden md:flex"
+          />
+        </div>
+      </div>
+
+      {/* Layer 3: Green-black gradient overlay (~75–85%, darkest behind text) + bottom fade */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10"
+        className="pointer-events-none absolute inset-0 -z-20"
         style={{
           backgroundImage:
-            'radial-gradient(640px circle at 50% 18%, rgba(239, 183, 72, 0.16), rgba(34, 79, 59, 0.34) 40%, transparent 72%), radial-gradient(520px circle at 22% 72%, rgba(34, 79, 59, 0.42), transparent 68%), radial-gradient(520px circle at 80% 70%, rgba(239, 183, 72, 0.1), transparent 68%)',
+            'radial-gradient(ellipse 68% 62% at 50% 48%, rgba(8, 25, 18, 0.86) 0%, rgba(14, 42, 32, 0.76) 58%, rgba(14, 42, 32, 0.84) 100%)',
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-20"
+        style={{
+          backgroundImage:
+            'linear-gradient(to bottom, rgba(14, 42, 32, 0.68) 0%, rgba(14, 42, 32, 0.1) 24%, rgba(14, 42, 32, 0.24) 68%, #0E2A20 100%)',
         }}
       />
 
-      {/* Slow drifting particles inside dedicated parallax wrapper */}
+      {/* Layer 4: Large, very soft forest + faint gold glow (follows mouse slowly on desktop) */}
       <div
-        ref={particlesParallaxRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 will-change-transform"
+        className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden"
       >
-        <HeroParticles />
+        <div
+          ref={glowRef}
+          className="h-[580px] w-[760px] rounded-full blur-[110px] will-change-transform sm:h-[680px] sm:w-[920px]"
+          style={{
+            background:
+              'radial-gradient(circle at 46% 48%, rgba(34, 79, 59, 0.56) 0%, rgba(239, 183, 72, 0.14) 38%, rgba(34, 79, 59, 0.18) 62%, transparent 78%)',
+          }}
+        />
       </div>
 
-      <div ref={heroContentRef} className="relative z-10 will-change-transform">
-      <Container>
-        <div className="mx-auto max-w-4xl text-center">
-          <Eyebrow tone="dark">{content.eyebrow}</Eyebrow>
+      {/* Layer 5: Centered content (max width 850px) */}
+      <div className="relative z-10 mx-auto w-full max-w-[850px] text-center">
+        <p
+          data-hero-enter=""
+          className="text-[15px] font-medium leading-snug tracking-[0.01em] text-[#EFB748]"
+        >
+          {content.eyebrow}
+        </p>
 
-          <h1
-            ref={headingRef}
-            className="mt-5 font-[family-name:var(--font-poppins)] text-[length:var(--text-display)] font-semibold leading-[1.09] tracking-[-0.025em] text-[#F9F4EE] [text-wrap:balance]"
-          >
-            <span data-split-part="">{content.headlineBefore}</span>
-            <span className="relative mx-1 inline-block px-2.5 py-0.5 align-baseline">
-              <span data-split-part="" className="relative z-10 text-[#F9F4EE]">
-                {content.headlineHighlight}
+        <h1
+          data-hero-enter=""
+          className="mt-5 font-[family-name:var(--font-poppins)] text-[clamp(30px,6vw,80px)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F9F4EE] [text-wrap:balance]"
+        >
+          <span className="block">Run your real estate business </span>
+          <span className="mt-2 inline-flex max-w-full items-baseline justify-center whitespace-nowrap sm:mt-3">
+            <span
+              ref={boxWrapRef}
+              className="relative inline-block px-3 pb-2 pt-0.5 leading-[1.12] sm:px-4 sm:pb-2.5 sm:pt-1"
+            >
+              <span className="relative z-10 text-[#F9F4EE]">
+                by text or voice
               </span>
-              {/* Architectural selection box with 4 corner handles */}
+              {/* Crisp 2px gold selection rectangle matched 1:1 to rendered dimensions */}
               <svg
                 ref={boxRef}
                 aria-hidden="true"
-                viewBox="0 0 260 66"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute -inset-x-1 -inset-y-0.5 h-[calc(100%+4px)] w-[calc(100%+8px)] overflow-visible"
+                viewBox={`0 0 ${boxSize.w} ${boxSize.h}`}
+                className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
               >
                 <rect
                   data-box-outline=""
-                  x="3"
-                  y="3"
-                  width="254"
-                  height="60"
+                  x="1"
+                  y="1"
+                  width={Math.max(1, boxSize.w - 2)}
+                  height={Math.max(1, boxSize.h - 2)}
                   fill="none"
                   stroke="#EFB748"
-                  strokeWidth="1.6"
-                  strokeOpacity="0.92"
-                />
-                <rect
-                  data-box-handle=""
-                  x="-1"
-                  y="-1"
-                  width="8"
-                  height="8"
-                  fill="#0E2A20"
-                  stroke="#EFB748"
-                  strokeWidth="1.6"
-                />
-                <rect
-                  data-box-handle=""
-                  x="253"
-                  y="-1"
-                  width="8"
-                  height="8"
-                  fill="#0E2A20"
-                  stroke="#EFB748"
-                  strokeWidth="1.6"
-                />
-                <rect
-                  data-box-handle=""
-                  x="-1"
-                  y="59"
-                  width="8"
-                  height="8"
-                  fill="#0E2A20"
-                  stroke="#EFB748"
-                  strokeWidth="1.6"
-                />
-                <rect
-                  data-box-handle=""
-                  x="253"
-                  y="59"
-                  width="8"
-                  height="8"
-                  fill="#0E2A20"
-                  stroke="#EFB748"
-                  strokeWidth="1.6"
+                  strokeWidth="2"
                 />
               </svg>
+              {/* Four crisp hollow square corner handles */}
+              <span
+                data-box-handle=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-[5px] -top-[5px] h-2.5 w-2.5 border-2 border-[#EFB748] bg-[#0E2A20]"
+              />
+              <span
+                data-box-handle=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-[5px] -top-[5px] h-2.5 w-2.5 border-2 border-[#EFB748] bg-[#0E2A20]"
+              />
+              <span
+                data-box-handle=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-[5px] -left-[5px] h-2.5 w-2.5 border-2 border-[#EFB748] bg-[#0E2A20]"
+              />
+              <span
+                data-box-handle=""
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-[5px] -right-[5px] h-2.5 w-2.5 border-2 border-[#EFB748] bg-[#0E2A20]"
+              />
             </span>
-            <span data-split-part="">{content.headlineAfter}</span>
-          </h1>
+            <span className="ml-1.5 text-[#F9F4EE]">.</span>
+          </span>
+        </h1>
 
-          <p className="mx-auto mt-7 max-w-[60ch] text-[length:var(--text-body-lg)] leading-[1.68] text-[#F9F4EE]/82">
-            {content.subheading}
-          </p>
+        <p
+          data-hero-enter=""
+          className="mx-auto mt-6 max-w-[700px] text-[length:var(--text-body-lg)] leading-[1.65] text-[#F9F4EE]/75"
+        >
+          {content.subheading}
+        </p>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-            <Button asChild variant="primary" size="lg" className="rounded-full">
-              <Link href={content.primaryCtaHref}>{content.primaryCta}</Link>
-            </Button>
-            <Button
-              asChild
-              variant="outline"
-              size="lg"
-              className="rounded-full border-[#F9F4EE]/30 text-[#F9F4EE] hover:border-[#F9F4EE]/70 hover:bg-[#F9F4EE]/8"
-            >
-              <Link href={content.secondaryCtaHref}>{content.secondaryCta}</Link>
-            </Button>
-          </div>
+        <div
+          data-hero-enter=""
+          className="mt-9 flex flex-col items-center justify-center gap-3.5 sm:flex-row sm:gap-4"
+        >
+          <Link
+            href={content.primaryCtaHref}
+            className="inline-flex h-12 items-center justify-center rounded-full bg-[#EFB748] px-7 text-[15px] font-semibold text-[#0E2A20] shadow-[0_10px_28px_-10px_rgba(239,183,72,0.5)] transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#f2c161] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+          >
+            {content.primaryCta}
+          </Link>
 
-          <p className="mt-5 text-xs tracking-[0.01em] text-[#DCE5DA]/75">
-            {content.channelLine}
-          </p>
+          <Link
+            href="/features"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-[#F9F4EE]/35 bg-[#F9F4EE]/10 px-7 text-[15px] font-medium text-[#F9F4EE] backdrop-blur-md transition-[transform,background-color,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#F9F4EE]/60 hover:bg-[#F9F4EE]/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+          >
+            See all features
+          </Link>
         </div>
 
-        {/* Centered HTML phone mockup */}
-        <div className="mx-auto mt-14 w-full max-w-[330px] sm:mt-16 sm:max-w-[356px]">
-          <div className="rounded-[36px] border border-[#F9F4EE]/20 bg-[#091D16] p-3 shadow-[var(--shadow-soft-dark)]">
-            <div className="overflow-hidden rounded-[26px] border border-[#F9F4EE]/10 bg-[#0E2A20]">
-              {/* Phone status notch */}
-              <div className="flex justify-center pt-2.5 pb-1" aria-hidden="true">
-                <div className="h-4 w-20 rounded-full bg-[#091D16]" />
-              </div>
+        <p
+          data-hero-enter=""
+          className="mt-5 text-[13px] tracking-[0.01em] text-[#F9F4EE]/75"
+        >
+          7-day free trial · Nothing is sent without your approval
+        </p>
 
-              {/* Chat header */}
-              <div className="flex items-center justify-between border-b border-[#F9F4EE]/12 px-4 pb-3 pt-2">
-                <MendlyLogo variant="light" height={20} />
-                <span className="text-[11px] text-[#DCE5DA]/72">
-                  {content.phone.headerSubtitle}
-                </span>
-              </div>
-
-              {/* Chat body */}
-              <div className="min-h-[250px] space-y-4 px-4 py-5 text-left">
-                {/* Agent message */}
-                <div className="flex flex-col items-end">
-                  <span className="mb-1 text-[10px] text-[#DCE5DA]/60">
-                    {content.phone.agentLabel}
-                  </span>
-                  <div className="min-h-[44px] max-w-[88%] rounded-[16px] rounded-tr-[4px] bg-[#224F3B] px-3.5 py-2.5 text-[14px] leading-relaxed text-[#F9F4EE]">
-                    {displayedAgent || '\u00A0'}
-                  </div>
-                </div>
-
-                {/* Mendly reply */}
-                {displayedMendly.length > 0 || actionsVisible ? (
-                  <div className="flex flex-col items-start">
-                    <span className="mb-1 text-[10px] text-[#EFB748]">
-                      {content.phone.mendlyLabel}
-                    </span>
-                    <div className="w-full max-w-[92%] rounded-[16px] rounded-tl-[4px] border border-[#F9F4EE]/15 bg-[#123326] p-3.5 text-[14px] leading-relaxed text-[#F9F4EE]">
-                      <p className="min-h-[22px]">{displayedMendly}</p>
-
-                      <div
-                        className={`mt-3.5 flex flex-wrap items-center gap-2 transition-opacity duration-200 ${
-                          actionsVisible ? 'opacity-100' : 'opacity-0'
-                        }`}
+        {/* Lead source strip */}
+        <div
+          data-hero-enter=""
+          className="mt-9 flex flex-col items-center gap-2.5"
+        >
+          <TooltipProvider delayDuration={150}>
+            <div className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full border border-[#F9F4EE]/18 bg-[#F9F4EE]/[0.08] px-4 py-2 backdrop-blur-md sm:gap-3">
+              <span className="text-xs font-medium tracking-[0.01em] text-[#F9F4EE]/85">
+                Leads flow in from
+              </span>
+              <div className="flex items-center gap-2">
+                {leadSources.map((source) => (
+                  <Tooltip key={source.id}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label={source.ariaLabel}
+                        className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#F9F4EE]/16 bg-[#0E2A20]/70 text-[#F9F4EE] transition-colors duration-200 hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
                       >
-                        <Button
-                          type="button"
-                          variant="primary"
-                          size="sm"
-                          onClick={() => setPreviewState('approved')}
-                          className="h-8 rounded-[10px] px-3.5 text-xs"
-                        >
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{content.phone.approveLabel}</span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setPreviewState('editing')}
-                          className="h-8 rounded-[10px] border-[#F9F4EE]/28 px-3.5 text-xs text-[#F9F4EE] hover:border-[#F9F4EE]/65"
-                        >
-                          <Pencil className="h-3 w-3" aria-hidden="true" />
-                          <span>{content.phone.editLabel}</span>
-                        </Button>
-                      </div>
-
-                      {previewState !== 'idle' ? (
-                        <div className="mt-3 flex items-start justify-between gap-2 border-t border-[#F9F4EE]/12 pt-2.5 text-[11px] leading-snug text-[#DCE5DA]/85">
-                          <p>
-                            {previewState === 'approved'
-                              ? content.phone.approvedNotice
-                              : content.phone.editingNotice}
-                          </p>
-                          <button
-                            type="button"
-                            aria-label={content.phone.resetLabel}
-                            onClick={() => setPreviewState('idle')}
-                            className="shrink-0 rounded p-1 text-[#EFB748] hover:bg-[#F9F4EE]/8"
-                          >
-                            <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
+                        {renderLeadIcon(source.icon)}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      {source.tooltip}
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
               </div>
             </div>
-          </div>
+          </TooltipProvider>
+
+          <p className="text-[11px] tracking-[0.01em] text-[#F9F4EE]/65">
+            SMS on Growth and Team plans.
+          </p>
         </div>
-      </Container>
       </div>
     </section>
   );

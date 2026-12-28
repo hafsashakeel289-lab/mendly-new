@@ -64,6 +64,10 @@
   --shadow-soft-md: 0 10px 30px -10px rgba(14, 42, 32, 0.1), 0 4px 12px -4px rgba(14, 42, 32, 0.05);
   --shadow-soft-lg: 0 24px 56px -18px rgba(14, 42, 32, 0.14), 0 8px 20px -8px rgba(14, 42, 32, 0.06);
   --shadow-soft-dark: 0 24px 60px -20px rgba(4, 14, 10, 0.55), 0 6px 18px -6px rgba(4, 14, 10, 0.35);
+
+  /* Magic UI Marquee */
+  --animate-marquee: marquee var(--duration) infinite linear;
+  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
 }
 
 html {
@@ -301,4 +305,23 @@ h6 {
 
 .computer-file-animated {
   animation: file-return 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Magic UI Marquee keyframes */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--gap)));
+  }
+}
+
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
 }

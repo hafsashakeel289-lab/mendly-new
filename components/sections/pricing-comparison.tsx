@@ -11,6 +11,7 @@ import type {
 interface PricingComparisonProps {
   comparison: PricingPageContent['comparison'];
   plans: PricingPageContent['plans'];
+  inDialog?: boolean;
 }
 
 function ValueCell({
@@ -70,7 +71,9 @@ function ValueCell({
 export function PricingComparison({
   comparison,
   plans,
+  inDialog = false,
 }: PricingComparisonProps) {
+  const stickyTopClass = inDialog ? 'top-0' : 'top-[74px]';
   return (
     <div>
       {/* Mobile: one plan at a time via accessible Tabs */}
@@ -161,7 +164,12 @@ export function PricingComparison({
                           : 'text-[#224F3B]'
                       }`}
                     >
-                      {row.feature}
+                      <span>{row.feature}</span>
+                      {row.status === 'comingSoon' ? (
+                        <span className="ml-2 inline-block text-[10px] font-semibold uppercase tracking-[0.06em] text-[#EFB748]">
+                          Coming soon
+                        </span>
+                      ) : null}
                     </dt>
                     <dd className="shrink-0 text-right tabular-nums">
                       <ValueCell
@@ -179,16 +187,20 @@ export function PricingComparison({
         </Tabs>
       </div>
 
-      {/* Desktop: real accessible table with sticky header (no vertical overflow clip) */}
+      {/* Desktop: real accessible table with sticky header and sticky feature column */}
       <div className="hidden md:block">
-        <div className="rounded-[24px] border border-[#0E2A20]/14 bg-[#FFFFFF] shadow-[var(--shadow-soft-md)]">
-          <table className="w-full border-separate border-spacing-0 text-left text-sm tabular-nums">
+        <div
+          className={`rounded-[24px] border border-[#0E2A20]/14 bg-[#FFFFFF] shadow-[var(--shadow-soft-md)] ${
+            inDialog ? 'overflow-visible' : 'overflow-x-auto md:overflow-x-visible'
+          }`}
+        >
+          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-left text-sm tabular-nums">
             <caption className="sr-only">{comparison.caption}</caption>
             <thead>
               <tr>
                 <th
                   scope="col"
-                  className="sticky top-[74px] z-20 w-[34%] rounded-tl-[24px] border-b border-[#0E2A20]/12 bg-[#F9F4EE] px-6 py-5 align-bottom font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-[0.02em] text-[#224F3B]"
+                  className={`sticky ${stickyTopClass} left-0 z-30 w-[34%] rounded-tl-[24px] border-b border-r border-[#0E2A20]/12 bg-[#F9F4EE] px-6 py-5 align-bottom font-[family-name:var(--font-poppins)] text-xs font-semibold tracking-[0.02em] text-[#224F3B]`}
                 >
                   {comparison.featureColumnLabel}
                 </th>
@@ -198,7 +210,7 @@ export function PricingComparison({
                     <th
                       key={plan.id}
                       scope="col"
-                      className={`sticky top-[74px] z-20 w-[22%] border-b px-5 py-5 text-center align-bottom ${
+                      className={`sticky ${stickyTopClass} z-20 w-[22%] border-b px-5 py-5 text-center align-bottom ${
                         isLast ? 'rounded-tr-[24px]' : ''
                       } ${
                         plan.highlighted
@@ -247,13 +259,18 @@ export function PricingComparison({
                   >
                     <th
                       scope="row"
-                      className={`px-6 py-4 text-left font-medium text-[#0E2A20] ${
+                      className={`sticky left-0 z-10 border-r border-[#0E2A20]/10 bg-[#FFFFFF] px-6 py-4 text-left font-medium text-[#0E2A20] ${
                         isLastRow
                           ? 'rounded-bl-[24px]'
                           : 'border-b border-[#0E2A20]/10'
                       }`}
                     >
-                      {row.feature}
+                      <span>{row.feature}</span>
+                      {row.status === 'comingSoon' ? (
+                        <span className="ml-2 inline-block text-[10px] font-semibold uppercase tracking-[0.06em] text-[#224F3B]/80">
+                          Coming soon
+                        </span>
+                      ) : null}
                     </th>
                     {plans.map((plan, colIndex) => {
                       const planId: PlanId = plan.id;

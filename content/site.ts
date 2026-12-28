@@ -79,4 +79,27 @@ export const siteContent: SiteContent = {
     body: 'The page you are looking for does not exist or may have moved.',
     homeCta: 'Back to home',
   },
+  leadSources: [
+    {
+      id: 'email',
+      label: 'Email',
+      icon: 'email',
+      tooltip: 'Email leads',
+      ariaLabel: 'Leads flow in from Email',
+    },
+    {
+      id: 'sms',
+      label: 'SMS',
+      icon: 'sms',
+      tooltip: 'SMS leads (Growth and Team)',
+      ariaLabel: 'Leads flow in from SMS (Growth and Team plans)',
+    },
+    {
+      id: 'whatsapp',
+      label: 'WhatsApp',
+      icon: 'whatsapp',
+      tooltip: 'WhatsApp leads',
+      ariaLabel: 'Leads flow in from WhatsApp',
+    },
+  ],
 };

@@ -55,6 +55,17 @@ export interface SiteContent {
     body: string;
     homeCta: string;
   };
+  leadSources: LeadSourceItem[];
+}
+
+export type LeadSourceIconKey = 'email' | 'sms' | 'whatsapp';
+
+export interface LeadSourceItem {
+  id: string;
+  label: string;
+  icon: LeadSourceIconKey;
+  tooltip: string;
+  ariaLabel: string;
 }
 
 export interface HeroContent {
