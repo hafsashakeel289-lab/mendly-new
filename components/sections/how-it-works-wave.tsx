@@ -112,6 +112,13 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     }
   }, []);
 
+  // Track visibility across re-entries: start when >=30% visible, restart from step 1 on re-entry after going fully off screen
+  const wasInViewRef = useRef(false);
+  const isReducedStaticRef = useRef(prefersReduced && !reducedPlayStarted);
+  useEffect(() => {
+    isReducedStaticRef.current = prefersReduced && !reducedPlayStarted;
+  }, [prefersReduced, reducedPlayStarted]);
+
   // Measure SVG path once on mount & initialize resting visual state
   useEffect(() => {
     const path = goldPathRef.current;
@@ -125,9 +132,9 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     );
     pathMetricsRef.current = metrics;
 
-    const stepLength = metrics.lengths[fromStepRef.current] ?? metrics.lengths[0] ?? 0;
+    const stepLength =
+      metrics.lengths[fromStepRef.current] ?? metrics.lengths[0] ?? 0;
     if (prefersReduced && !reducedPlayStarted) {
-      // Keep gold path visible and active step dot placed statically
       path.style.strokeDasharray = `${metrics.total}`;
       path.style.strokeDashoffset = '0';
       const dot = tipDotRef.current;
@@ -142,7 +149,10 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     }
   }, [content.steps, paintAtLength, prefersReduced, reducedPlayStarted]);
 
-  // Track visibility so animation pauses off screen and resumes when returning
+  // IntersectionObserver with [0, 0.3]:
+  // - Enter & restart from step 1 once ~30% visible after having been fully off screen
+  // - Keep running smoothly even if scroll temporarily dips ratio below 30%
+  // - Pause ONLY when fully off screen (!entry.isIntersecting)
   useEffect(() => {
     const node = sectionRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
@@ -153,34 +163,80 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        setInView(entry.isIntersecting);
+
+        if (!entry.isIntersecting) {
+          // Fully off screen: pause and arm re-entry restart
+          if (wasInViewRef.current) {
+            wasInViewRef.current = false;
+            setInView(false);
+          }
+          return;
+        }
+
+        if (!wasInViewRef.current && entry.intersectionRatio >= 0.3) {
+          // Just came back into view (>= 30%): restart cleanly from step 1
+          wasInViewRef.current = true;
+          fromStepRef.current = 0;
+          toStepRef.current = 0;
+          phaseRef.current = 'hold';
+          phaseElapsedRef.current = 0;
+          lastFrameRef.current = null;
+          setActiveStep(0);
+
+          const { total, lengths } = pathMetricsRef.current;
+          const startLen = lengths[0] ?? 0;
+          if (isReducedStaticRef.current) {
+            const path = goldPathRef.current;
+            const dot = tipDotRef.current;
+            if (path && total > 0) {
+              path.style.strokeDasharray = `${total}`;
+              path.style.strokeDashoffset = '0';
+              if (dot) {
+                const pt = path.getPointAtLength(startLen);
+                dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+                dot.style.opacity = '1';
+              }
+            }
+            currentLengthRef.current = startLen;
+          } else {
+            paintAtLength(startLen, true);
+          }
+          setInView(true);
+        }
       },
-      { threshold: 0.15 },
+      { threshold: [0, 0.3] },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [paintAtLength]);
 
-  // Main requestAnimationFrame loop:
+  // Single guarded requestAnimationFrame loop:
   // For each step: 3s travel with ease-in-out -> arrive (highlight + update card) -> 2s hold
   // Loops 1 -> 2 -> 3 -> 4 -> 5 -> restart at 1
   useEffect(() => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    lastFrameRef.current = null;
+
     if (!shouldAdvance) {
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      lastFrameRef.current = null;
       return;
     }
 
+    let active = true;
+
     const tick = (now: number) => {
+      if (!active) {
+        return;
+      }
+
       if (lastFrameRef.current === null) {
         lastFrameRef.current = now;
       }
       // Cap frame delta so tab switching never causes a huge jump
-      const dt = Math.min(100, now - lastFrameRef.current);
+      const dt = Math.min(100, Math.max(0, now - lastFrameRef.current));
       lastFrameRef.current = now;
 
       const { lengths, total } = pathMetricsRef.current;
@@ -228,12 +284,15 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         }
       }
 
-      rafRef.current = window.requestAnimationFrame(tick);
+      if (active) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      }
     };
 
     rafRef.current = window.requestAnimationFrame(tick);
 
     return () => {
+      active = false;
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;

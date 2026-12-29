@@ -126,16 +126,16 @@ export function DemoCharts({
   };
 
   return (
-    <div className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1 lg:gap-[clamp(16px,2.5vh,24px)]">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:min-h-[250px] lg:gap-[24px]">
       {/* Bar chart: new leads Mon–Fri */}
       <div
-        className={`flex min-h-0 flex-col rounded-[14px] border p-4 transition-colors duration-500 ${
+        className={`flex min-h-[250px] flex-col rounded-[14px] border p-4 transition-colors duration-500 sm:p-5 lg:p-[24px] ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
         }`}
       >
-        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 [@media(max-height:749px)]:mb-1">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
           <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-tight tracking-tight text-[#F9F4EE]">
             {barTitle}
           </h4>
@@ -150,7 +150,7 @@ export function DemoCharts({
 
         <ChartContainer
           config={barChartConfig}
-          className="h-[112px] w-full shrink-0 lg:h-full lg:min-h-[84px] lg:flex-1 lg:shrink"
+          className="h-[175px] w-full flex-1 lg:min-h-[180px]"
           aria-label={useUpdatedData ? barSummaryUpdated : barSummaryBase}
         >
           <BarChart
@@ -201,13 +201,13 @@ export function DemoCharts({
 
       {/* Donut chart: lead sources */}
       <div
-        className={`flex min-h-0 flex-col rounded-[14px] border p-4 transition-colors duration-500 ${
+        className={`flex min-h-[250px] flex-col rounded-[14px] border p-4 transition-colors duration-500 sm:p-5 lg:p-[24px] ${
           highlightReport
             ? 'border-[#EFB748]/70 bg-[#173D2E] shadow-[0_0_24px_-8px_rgba(239,183,72,0.45)]'
             : 'border-[#F9F4EE]/12 bg-[#123326]/90'
         }`}
       >
-        <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 [@media(max-height:749px)]:mb-1">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
           <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-tight tracking-tight text-[#F9F4EE]">
             {donutTitle}
           </h4>
@@ -220,10 +220,10 @@ export function DemoCharts({
           {useUpdatedData ? donutSummaryUpdated : donutSummaryBase}
         </p>
 
-        <div className="grid h-[112px] min-h-0 shrink-0 grid-cols-[108px_1fr] items-center gap-2 lg:h-full lg:min-h-[84px] lg:flex-1 lg:shrink lg:grid-cols-[minmax(96px,44%)_1fr]">
+        <div className="grid min-h-[175px] flex-1 grid-cols-[128px_1fr] items-center gap-3 lg:min-h-[180px] lg:grid-cols-[minmax(120px,46%)_1fr]">
           <ChartContainer
             config={donutConfig}
-            className="h-[112px] w-full lg:h-full"
+            className="h-[168px] w-full lg:h-[180px]"
             aria-label={useUpdatedData ? donutSummaryUpdated : donutSummaryBase}
           >
             <PieChart>

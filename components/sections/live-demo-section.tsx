@@ -28,11 +28,11 @@ const DynamicDemoCharts = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1 lg:gap-[clamp(16px,2.5vh,24px)]"
+        className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:min-h-[250px] lg:gap-[24px]"
         aria-hidden="true"
       >
-        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[96px]" />
-        <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[96px]" />
+        <div className="min-h-[200px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[250px]" />
+        <div className="min-h-[200px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[250px]" />
       </div>
     ),
   },
@@ -232,7 +232,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       ref={sectionRef}
       id="live-demo"
       aria-labelledby="live-demo-heading"
-      className="relative isolate z-10 flex min-h-screen w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-[88px] text-[#F9F4EE] supports-[min-height:100dvh]:min-h-[100dvh] sm:scroll-mt-[76px] sm:px-6 lg:px-8 lg:pb-[clamp(24px,3vh,32px)] lg:pt-[clamp(28px,5vh,48px)] xl:px-[132px]"
+      className="relative isolate z-10 flex w-full scroll-mt-[72px] flex-col items-center overflow-x-clip bg-[#0E2A20] px-4 pb-[96px] pt-[112px] text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-6 lg:px-8 xl:px-[132px]"
     >
       {/* Soft ambient forest glow behind the glass frame */}
       <div
@@ -252,14 +252,14 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       {/* b. Single-line heading on desktop (wraps to two lines on mobile if needed) */}
       <h2
         id="live-demo-heading"
-        className="mt-[6px] shrink-0 text-center font-[family-name:var(--font-poppins)] text-[clamp(18px,2vw,26px)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#F9F4EE] [text-wrap:balance] lg:whitespace-nowrap [@media(max-height:749px)]:mt-[4px]"
+        className="mt-[12px] shrink-0 text-center font-[family-name:var(--font-poppins)] text-[clamp(18px,2vw,26px)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#F9F4EE] [text-wrap:balance] lg:whitespace-nowrap"
       >
         {content.title}
       </h2>
 
-      {/* c. Interactive glass frame — grows to fill remaining viewport height */}
+      {/* c. Interactive glass frame — grows naturally with generous spacing */}
       <div
-        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-3 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-4 lg:mt-[clamp(16px,3.3vh,32px)] lg:min-h-[clamp(560px,72vh,680px)] lg:p-[clamp(16px,2.5vh,24px)]"
+        className="relative mt-[48px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-4 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-6 lg:p-[32px]"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocused(true)}
@@ -303,7 +303,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
           </div>
         </div>
 
-        <div className="relative flex min-h-0 flex-col gap-5 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-[20px]">
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-stretch lg:gap-[32px]">
           {/* Gold light beam connector (desktop horizontal beam) */}
           {beamKey > 0 && !prefersReduced ? (
             <motion.span
@@ -316,11 +316,11 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
             />
           ) : null}
 
-          {/* Left panel: Chat (35% on desktop; toggled via mobile tab below lg) */}
+          {/* Left panel: Chat (35% on desktop; stretches to match dashboard height) */}
           <div
             className={`${
               mobilePanel === 'chat' ? 'flex' : 'hidden'
-            } min-h-0 w-full flex-col rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/90 lg:flex lg:h-full lg:w-[35%] lg:shrink-0`}
+            } w-full flex-col rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/90 lg:flex lg:w-[35%] lg:shrink-0 lg:self-stretch`}
           >
             {/* Neutral Mendly chat header */}
             <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#F9F4EE]/10 px-4 py-3">
@@ -348,9 +348,9 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
               </Badge>
             </div>
 
-            {/* Chat body: strictly current question, reply and buttons (no scrollbar) */}
+            {/* Chat body: messages sit at the bottom of the stretched chat panel */}
             <div
-              className="flex min-h-0 flex-col justify-center gap-3 p-4 lg:flex-1"
+              className="flex flex-1 flex-col justify-end gap-3 p-5 lg:p-6"
               aria-live="polite"
             >
               <AnimatePresence mode="wait">
@@ -364,7 +364,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                       ? { duration: 0 }
                       : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
                   }
-                  className="flex flex-col gap-2.5 [@media(max-height:749px)]:gap-2"
+                  className="flex flex-col gap-3"
                 >
                   {/* My message */}
                   <div className="flex flex-col items-end">
@@ -506,7 +506,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
           <div
             className={`${
               mobilePanel === 'dashboard' ? 'flex' : 'hidden'
-            } relative min-h-0 w-full flex-col gap-4 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-4 lg:flex lg:h-full lg:w-[65%] lg:gap-[clamp(16px,2.5vh,24px)]`}
+            } relative w-full flex-col gap-5 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-5 sm:p-6 lg:flex lg:w-[65%] lg:self-stretch lg:gap-[28px] lg:p-[28px]`}
           >
             {/* Top bar */}
             <div className="relative flex shrink-0 items-center justify-between gap-2 lg:min-h-[42px]">
@@ -556,7 +556,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
             </div>
 
             {/* 4 Stat cards */}
-            <div className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[clamp(16px,2.5vh,24px)]">
+            <div className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[20px]">
               {[
                 {
                   id: 'newLeads',
@@ -586,16 +586,16 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                 <Card
                   key={stat.id}
                   tone="dark"
-                  className={`rounded-[12px] border p-4 transition-all duration-500 ${
+                  className={`flex min-h-[112px] flex-col justify-between rounded-[12px] border p-[22px] transition-all duration-500 ${
                     stat.glow
                       ? 'border-[#EFB748]/75 bg-[#173E2F] shadow-[0_0_24px_-6px_rgba(239,183,72,0.5)]'
                       : 'border-[#F9F4EE]/12 bg-[#123326]/90 shadow-none'
                   }`}
                 >
-                  <p className="truncate text-[11px] leading-tight text-[#DCE5DA]/78">
+                  <p className="text-[11px] leading-tight text-[#DCE5DA]/78">
                     {stat.label}
                   </p>
-                  <p className="mt-1 font-[family-name:var(--font-poppins)] text-[20px] font-bold leading-none [@media(max-height:749px)]:text-[18px]">
+                  <p className="mt-2 font-[family-name:var(--font-poppins)] text-[20px] font-bold leading-none">
                     <StatValue
                       value={stat.value}
                       reducedMotion={prefersReduced}
@@ -605,14 +605,14 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
               ))}
             </div>
 
-            {/* Pipeline strip — 16px inner padding and 16px gaps */}
-            <div className="shrink-0 rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-4">
-              <div className="mb-2 flex items-center justify-between [@media(max-height:749px)]:mb-1.5">
+            {/* Pipeline strip */}
+            <div className="shrink-0 rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 p-4 sm:p-5 lg:p-[24px]">
+              <div className="mb-3 flex items-center justify-between">
                 <h4 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold leading-none text-[#F9F4EE]">
                   {content.dashboard.pipelineHeading}
                 </h4>
               </div>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[clamp(16px,2.5vh,24px)]">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[16px]">
                 {content.dashboard.stages.map((stage) => {
                   const count =
                     stage.id === 'new' && hasOmar
@@ -622,7 +622,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                   return (
                     <div
                       key={stage.id}
-                      className="rounded-[10px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-4 [@media(max-height:749px)]:p-3"
+                      className="rounded-[10px] border border-[#F9F4EE]/10 bg-[#0E2A20]/70 p-3"
                     >
                       <div className="flex items-center justify-between gap-1 text-[11px] leading-none">
                         <span className="font-medium text-[#DCE5DA]/85">
@@ -636,7 +636,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                         </span>
                       </div>
 
-                      <div className="mt-1 hidden space-y-1 sm:block lg:mt-2 lg:space-y-[clamp(6px,1.05vh,10px)]">
+                      <div className="mt-3 hidden space-y-[12px] sm:block lg:min-h-[168px]">
                         {stage.id === 'new' && hasOmar ? (
                           <motion.div
                             key="omar-card"
@@ -651,12 +651,12 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                                 ? { duration: 0 }
                                 : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="rounded-[7px] border border-[#EFB748]/55 bg-[#194032] px-1.5 py-1 text-[11px] leading-tight lg:px-[12px] lg:py-[clamp(6px,1.05vh,10px)]"
+                            className="rounded-[7px] border border-[#EFB748]/55 bg-[#194032] p-[14px] text-[11px] leading-tight"
                           >
-                            <p className="truncate font-semibold text-[#F9F4EE]">
+                            <p className="break-words font-semibold text-[#F9F4EE]">
                               {content.dashboard.omarLead.name}
                             </p>
-                            <p className="truncate text-[10px] text-[#EFB748] lg:mt-[4px]">
+                            <p className="mt-1 break-words text-[10px] leading-snug text-[#EFB748]">
                               {content.dashboard.omarLead.detail}
                             </p>
                           </motion.div>
@@ -664,7 +664,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
 
                         {stage.leads
                           .slice(0, stage.id === 'new' && hasOmar ? 1 : 2)
-                          .map((lead, leadIdx) => {
+                          .map((lead) => {
                             const highlightLena =
                               activeIndex === 2 &&
                               lead.id === 'lena' &&
@@ -673,27 +673,20 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                               activeIndex === 0 &&
                               lead.id === 'amira' &&
                               dashboardActive;
-                            // Keep 1 lead card per stage when height < 750px so everything stays compact without clipping
-                            const hideOnShort =
-                              (stage.id === 'new' && hasOmar) || leadIdx > 0;
 
                             return (
                               <div
                                 key={lead.id}
-                                className={`${
-                                  hideOnShort
-                                    ? 'hidden [@media(min-height:750px)]:block'
-                                    : ''
-                                } rounded-[7px] border px-1.5 py-1 text-[11px] leading-tight transition-colors duration-300 lg:px-[12px] lg:py-[clamp(6px,1.05vh,10px)] ${
+                                className={`rounded-[7px] border p-[14px] text-[11px] leading-tight transition-colors duration-300 ${
                                   highlightLena || highlightAmira
                                     ? 'border-[#EFB748]/60 bg-[#194032]'
                                     : 'border-[#F9F4EE]/10 bg-[#123326]'
                                 }`}
                               >
-                                <p className="truncate font-medium text-[#F9F4EE]">
+                                <p className="break-words font-medium text-[#F9F4EE]">
                                   {lead.name}
                                 </p>
-                                <p className="truncate text-[10px] text-[#DCE5DA]/70 lg:mt-[4px]">
+                                <p className="mt-1 break-words text-[10px] leading-snug text-[#DCE5DA]/70">
                                   {lead.detail}
                                 </p>
                               </div>
@@ -727,13 +720,13 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       </div>
 
       {/* d. Scene tabs + Pause/Play button in one compact row */}
-      <div className="mt-[12px] flex w-full max-w-[1200px] shrink-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2 lg:mt-[clamp(12px,2.1vh,20px)]">
+      <div className="mt-[28px] flex w-full max-w-[1200px] shrink-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2">
         <Tabs
           value={scene.id}
           onValueChange={handleTabChange}
           aria-label={content.controls.tabsAriaLabel}
         >
-          <TabsList className="h-9 bg-[#123326] p-0.5 text-[#F9F4EE] [@media(max-height:749px)]:h-8">
+          <TabsList className="h-9 bg-[#123326] p-0.5 text-[#F9F4EE]">
             {content.scenes.map((item) => (
               <TabsTrigger
                 key={item.id}
