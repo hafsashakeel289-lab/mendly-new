@@ -3,7 +3,9 @@ export interface HowItWorksWaveStep {
   title: string;
   description: string;
   detail: string;
-  example: string;
+  you: string;
+  mendly: string;
+  outcome: string;
   /** Peak (high, text above circle) or trough (low, text below circle) */
   position: 'high' | 'low';
   /** Coordinates in the shared 1100 x 340 SVG viewBox */
@@ -14,7 +16,16 @@ export interface HowItWorksWaveStep {
 export interface HowItWorksWaveContent {
   title: string;
   line: string;
-  exampleLabel: string;
+  desktopNote: string;
+  columns: {
+    you: string;
+    mendly: string;
+    outcome: string;
+  };
+  controls: {
+    pauseLabel: string;
+    playLabel: string;
+  };
   steps: HowItWorksWaveStep[];
 }
 
@@ -34,7 +45,17 @@ export const HOW_IT_WORKS_WAVE_PATH =
 export const howItWorksWaveContent: HowItWorksWaveContent = {
   title: 'How it works',
   line: 'You stay in charge. Nothing is sent without your approval.',
-  exampleLabel: 'Example',
+  desktopNote:
+    'Computer file tasks need your computer on with the Mendly desktop app running.',
+  columns: {
+    you: 'You',
+    mendly: 'Mendly',
+    outcome: 'What you get',
+  },
+  controls: {
+    pauseLabel: 'Pause',
+    playLabel: 'Play',
+  },
   steps: [
     {
       number: 1,
@@ -42,7 +63,9 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       description: 'Text or voice on Telegram or WhatsApp.',
       detail:
         'Type or speak, as you would to an assistant. No forms or menus to learn.',
-      example: '"Who do I follow up today?"',
+      you: 'Ask "Who do I follow up today?"',
+      mendly: 'Receives your text or voice note',
+      outcome: 'Work starts from one message',
       position: 'high',
       x: 110,
       y: 140,
@@ -51,9 +74,10 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 2,
       title: 'Understand',
       description: 'Mendly picks the task and finds the details.',
-      detail:
-        'Mendly works out the task and looks for the details it needs in your client list and allowed folders.',
-      example: 'it finds the Oak Street notes.',
+      detail: 'Mendly works out what you need.',
+      you: 'Nothing more, unless a detail is missing',
+      mendly: 'Checks your client list and notes',
+      outcome: 'No searching through apps',
       position: 'low',
       x: 330,
       y: 206,
@@ -62,9 +86,10 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 3,
       title: 'Prepare',
       description: 'It drafts the reply, listing, report or file.',
-      detail:
-        'It drafts the reply, listing or report, or finds the file. Computer tasks need the desktop app and your computer on.',
-      example: 'a follow-up draft for Lena.',
+      detail: 'A draft is prepared for you.',
+      you: 'Carry on with your day',
+      mendly: 'Writes a follow-up for Sam, a sample client',
+      outcome: 'A message ready to review',
       position: 'high',
       x: 550,
       y: 140,
@@ -73,9 +98,10 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 4,
       title: 'Approve',
       description: 'You check, edit and tap approve.',
-      detail:
-        'Read it, edit it or cancel it. Nothing is sent, deleted or spent without your OK.',
-      example: 'tap Approve.',
+      detail: 'Nothing is sent without your approval.',
+      you: 'Read, edit and tap approve',
+      mendly: 'Waits for your OK',
+      outcome: 'Full control of what clients see',
       position: 'low',
       x: 770,
       y: 206,
@@ -84,9 +110,10 @@ export const howItWorksWaveContent: HowItWorksWaveContent = {
       number: 5,
       title: 'Done',
       description: 'It is sent, saved and logged in your dashboard.',
-      detail:
-        'It is sent, saved and logged in your dashboard, so you can check what happened.',
-      example: 'the follow-up appears in your activity log.',
+      detail: 'The task is finished and recorded.',
+      you: 'Move to the next client',
+      mendly: 'Sends the message and logs it',
+      outcome: 'A clear record in your dashboard',
       position: 'high',
       x: 990,
       y: 140,

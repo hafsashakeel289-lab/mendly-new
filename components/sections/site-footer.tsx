@@ -8,11 +8,14 @@ import {
   Twitter,
   Youtube,
 } from 'lucide-react';
+import { FooterAmbientContinuation } from '@/components/sections/cta-footer-backdrop';
 import { MendlyLogo } from '@/components/ui/logo';
 import type { SiteContent, SocialLinks } from '@/types/content';
 
 interface SiteFooterProps {
   site: SiteContent;
+  /** When true, removes the top divider and continues the Final CTA glow/waves faintly */
+  seamlessTop?: boolean;
 }
 
 function isRealValue(value?: string): value is string {
@@ -47,7 +50,7 @@ const SOCIAL_META: {
   { key: 'facebook', label: 'Facebook', Icon: Facebook },
 ];
 
-export function SiteFooter({ site }: SiteFooterProps) {
+export function SiteFooter({ site, seamlessTop = false }: SiteFooterProps) {
   const email = isRealValue(site.contactEmail) ? site.contactEmail.trim() : '';
   const phone = isRealValue(site.contactPhone) ? site.contactPhone.trim() : '';
   const legalName = isRealValue(site.legalName) ? site.legalName.trim() : '';
@@ -61,8 +64,13 @@ export function SiteFooter({ site }: SiteFooterProps) {
   }).filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   return (
-    <footer className="relative z-[35] border-t border-[#F9F4EE]/12 bg-[#0E2A20] pb-24 pt-14 text-[#F9F4EE] sm:pb-24 sm:pt-16 lg:pb-12">
-      <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
+    <footer
+      className={`relative z-[35] overflow-hidden bg-[#0E2A20] pb-24 pt-14 text-[#F9F4EE] sm:pb-24 sm:pt-16 lg:pb-12 ${
+        seamlessTop ? '' : 'border-t border-[#F9F4EE]/12'
+      }`}
+    >
+      {seamlessTop ? <FooterAmbientContinuation /> : null}
+      <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1fr] lg:gap-12">
           {/* Column 1: Brand, tagline, real email/phone/social links only */}
           <div className="max-w-xs">
@@ -82,19 +90,19 @@ export function SiteFooter({ site }: SiteFooterProps) {
                 {email ? (
                   <a
                     href={`mailto:${email}`}
-                    className="inline-flex min-h-[44px] items-center gap-2 text-[#DCE5DA]/86 transition-colors hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px]"
+                    className="inline-flex min-h-[44px] items-center gap-2 text-[#DCE5DA]/86 transition-colors duration-300 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px]"
                   >
                     <Mail className="h-4 w-4 shrink-0 text-[#EFB748]" aria-hidden="true" />
-                    <span>{email}</span>
+                    <span className="gold-underline-text">{email}</span>
                   </a>
                 ) : null}
                 {phone ? (
                   <a
                     href={normalizeTelHref(phone)}
-                    className="inline-flex min-h-[44px] items-center gap-2 text-[#DCE5DA]/86 transition-colors hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px]"
+                    className="inline-flex min-h-[44px] items-center gap-2 text-[#DCE5DA]/86 transition-colors duration-300 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px]"
                   >
                     <Phone className="h-4 w-4 shrink-0 text-[#EFB748]" aria-hidden="true" />
-                    <span>{phone}</span>
+                    <span className="gold-underline-text">{phone}</span>
                   </a>
                 ) : null}
               </div>
@@ -129,9 +137,9 @@ export function SiteFooter({ site }: SiteFooterProps) {
                   <li key={link.label}>
                     <Link
                       href={link.href}
-                      className="inline-flex min-h-[44px] w-full items-center transition-colors hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px] lg:w-auto"
+                      className="inline-flex min-h-[44px] w-full items-center transition-colors duration-300 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] lg:min-h-[32px] lg:w-auto"
                     >
-                      {link.label}
+                      <span className="gold-underline-text">{link.label}</span>
                     </Link>
                   </li>
                 ))}

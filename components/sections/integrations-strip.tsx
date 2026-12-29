@@ -87,7 +87,7 @@ function IntegrationMark({
 }
 
 /**
- * Slim transparent tools marquee integrated at the bottom of the hero (64–72px high).
+ * Seamless transparent tools marquee placed below the hero SMS note.
  * No pause button; pauses on hover and stays still under prefers-reduced-motion.
  */
 export function IntegrationsStrip({ content }: IntegrationsStripProps) {
@@ -106,17 +106,10 @@ export function IntegrationsStrip({ content }: IntegrationsStripProps) {
   return (
     <div
       id="integrations"
-      aria-labelledby="integrations-heading"
-      className="relative z-10 flex h-[68px] max-h-[72px] min-h-[64px] w-full shrink-0 flex-col items-center justify-center gap-1.5 border-t border-[#F9F4EE]/12 bg-transparent px-4 text-[#F9F4EE] [@media(max-height:799px)]:h-[64px]"
+      aria-label={title}
+      className="relative z-10 flex w-full shrink-0 flex-col items-center justify-center bg-transparent px-4 text-[#F9F4EE]"
     >
       <TooltipProvider delayDuration={120}>
-        <p
-          id="integrations-heading"
-          className="text-center text-[12px] font-medium uppercase leading-none tracking-[0.12em] text-[#F9F4EE]/76"
-        >
-          {title}
-        </p>
-
         {prefersReduced ? (
           <div className="flex max-w-full items-center justify-center gap-x-6 overflow-x-auto px-2">
             {visibleItems.map((item) => (

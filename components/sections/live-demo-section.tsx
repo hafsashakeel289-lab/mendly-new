@@ -28,7 +28,7 @@ const DynamicDemoCharts = dynamic(
     ssr: false,
     loading: () => (
       <div
-        className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1"
+        className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1 lg:gap-[clamp(16px,2.5vh,24px)]"
         aria-hidden="true"
       >
         <div className="min-h-[112px] rounded-[14px] border border-[#F9F4EE]/12 bg-[#123326]/70 lg:min-h-[96px]" />
@@ -232,7 +232,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       ref={sectionRef}
       id="live-demo"
       aria-labelledby="live-demo-heading"
-      className="relative isolate z-10 flex min-h-[100svh] w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-[88px] text-[#F9F4EE] sm:scroll-mt-[76px] sm:px-6 lg:h-[100svh] lg:min-h-[600px] lg:px-8 lg:pb-5 lg:pt-[88px] xl:px-[132px] [@media(max-height:749px)]:lg:pb-3.5 [@media(max-height:749px)]:lg:pt-[82px]"
+      className="relative isolate z-10 flex min-h-screen w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#0E2A20] px-4 pb-24 pt-[88px] text-[#F9F4EE] supports-[min-height:100dvh]:min-h-[100dvh] sm:scroll-mt-[76px] sm:px-6 lg:px-8 lg:pb-[clamp(24px,3vh,32px)] lg:pt-[clamp(28px,5vh,48px)] xl:px-[132px]"
     >
       {/* Soft ambient forest glow behind the glass frame */}
       <div
@@ -259,7 +259,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
 
       {/* c. Interactive glass frame — grows to fill remaining viewport height */}
       <div
-        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-3 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-4 lg:min-h-0 lg:flex-1 [@media(max-height:749px)]:mt-[8px] [@media(max-height:749px)]:lg:p-3"
+        className="relative mt-[12px] flex w-full max-w-[1200px] flex-col rounded-[24px] border border-[#F9F4EE]/16 bg-[#0F2F23]/75 p-3 shadow-[0_28px_72px_-24px_rgba(4,14,10,0.65)] backdrop-blur-xl sm:p-4 lg:mt-[clamp(16px,3.3vh,32px)] lg:min-h-[clamp(560px,72vh,680px)] lg:p-[clamp(16px,2.5vh,24px)]"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         onFocusCapture={() => setFocused(true)}
@@ -506,54 +506,57 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
           <div
             className={`${
               mobilePanel === 'dashboard' ? 'flex' : 'hidden'
-            } relative min-h-0 w-full flex-col gap-4 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-4 lg:flex lg:h-full lg:w-[65%]`}
+            } relative min-h-0 w-full flex-col gap-4 rounded-[18px] border border-[#F9F4EE]/12 bg-[#0B2219]/82 p-4 lg:flex lg:h-full lg:w-[65%] lg:gap-[clamp(16px,2.5vh,24px)]`}
           >
             {/* Top bar */}
-            <div className="flex shrink-0 items-center justify-between gap-2">
+            <div className="relative flex shrink-0 items-center justify-between gap-2 lg:min-h-[42px]">
               <h3 className="font-[family-name:var(--font-poppins)] text-[13px] font-semibold leading-tight text-[#F9F4EE]">
                 {content.dashboard.title}
               </h3>
+
+              {/* Scene 1 floating hot-lead card — centered in top bar clear of title, badge, and stat cards */}
+              <div className="pointer-events-none hidden lg:absolute lg:inset-y-0 lg:left-1/2 lg:z-20 lg:flex lg:-translate-x-1/2 lg:items-center">
+                <AnimatePresence>
+                  {showFloatingCard && scene.floatingCard ? (
+                    <motion.div
+                      initial={
+                        prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.96 }
+                      }
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={
+                        prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }
+                      }
+                      transition={
+                        prefersReduced
+                          ? { duration: 0 }
+                          : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+                      }
+                      className="pointer-events-none flex items-center gap-2 whitespace-nowrap rounded-[12px] border border-[#EFB748]/55 bg-[#14362A]/96 px-3 py-1 shadow-[0_12px_30px_-10px_rgba(239,183,72,0.45)]"
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-[11px] font-bold tabular-nums text-[#0E2A20]">
+                        {scene.floatingCard.score}
+                      </span>
+                      <div className="leading-tight">
+                        <p className="text-[12px] font-semibold text-[#F9F4EE]">
+                          {scene.floatingCard.score} · {scene.floatingCard.badge} ·{' '}
+                          {scene.floatingCard.name}
+                        </p>
+                        <p className="text-[11px] text-[#DCE5DA]/78">
+                          {scene.floatingCard.note}
+                        </p>
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+
               <Badge variant="secondary" className="px-2 py-0.5 text-[10px] leading-none">
                 {content.dashboard.liveLabel}
               </Badge>
             </div>
 
-            {/* Scene 1 floating hot-lead card */}
-            <AnimatePresence>
-              {showFloatingCard && scene.floatingCard ? (
-                <motion.div
-                  initial={
-                    prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.96 }
-                  }
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={
-                    prefersReduced ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }
-                  }
-                  transition={
-                    prefersReduced
-                      ? { duration: 0 }
-                      : { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="pointer-events-none z-20 hidden items-center gap-2 self-start rounded-[12px] border border-[#EFB748]/55 bg-[#14362A]/96 px-3 py-1.5 shadow-[0_12px_30px_-10px_rgba(239,183,72,0.45)] lg:absolute lg:right-3 lg:top-9 lg:flex"
-                >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EFB748] text-[11px] font-bold tabular-nums text-[#0E2A20]">
-                    {scene.floatingCard.score}
-                  </span>
-                  <div className="leading-tight">
-                    <p className="text-[12px] font-semibold text-[#F9F4EE]">
-                      {scene.floatingCard.score} · {scene.floatingCard.badge} ·{' '}
-                      {scene.floatingCard.name}
-                    </p>
-                    <p className="text-[11px] text-[#DCE5DA]/78">
-                      {scene.floatingCard.note}
-                    </p>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-
-            {/* 4 Stat cards — 16px gaps and 16px inner padding */}
-            <div className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4">
+            {/* 4 Stat cards */}
+            <div className="grid shrink-0 grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[clamp(16px,2.5vh,24px)]">
               {[
                 {
                   id: 'newLeads',
@@ -609,7 +612,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                   {content.dashboard.pipelineHeading}
                 </h4>
               </div>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:gap-[clamp(16px,2.5vh,24px)]">
                 {content.dashboard.stages.map((stage) => {
                   const count =
                     stage.id === 'new' && hasOmar
@@ -633,7 +636,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                         </span>
                       </div>
 
-                      <div className="mt-1 hidden space-y-1 sm:block">
+                      <div className="mt-1 hidden space-y-1 sm:block lg:mt-2 lg:space-y-[clamp(6px,1.05vh,10px)]">
                         {stage.id === 'new' && hasOmar ? (
                           <motion.div
                             key="omar-card"
@@ -648,12 +651,12 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                                 ? { duration: 0 }
                                 : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
                             }
-                            className="rounded-[7px] border border-[#EFB748]/55 bg-[#194032] px-1.5 py-1 text-[11px] leading-tight"
+                            className="rounded-[7px] border border-[#EFB748]/55 bg-[#194032] px-1.5 py-1 text-[11px] leading-tight lg:px-[12px] lg:py-[clamp(6px,1.05vh,10px)]"
                           >
                             <p className="truncate font-semibold text-[#F9F4EE]">
                               {content.dashboard.omarLead.name}
                             </p>
-                            <p className="truncate text-[10px] text-[#EFB748]">
+                            <p className="truncate text-[10px] text-[#EFB748] lg:mt-[4px]">
                               {content.dashboard.omarLead.detail}
                             </p>
                           </motion.div>
@@ -681,7 +684,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                                   hideOnShort
                                     ? 'hidden [@media(min-height:750px)]:block'
                                     : ''
-                                } rounded-[7px] border px-1.5 py-1 text-[11px] leading-tight transition-colors duration-300 ${
+                                } rounded-[7px] border px-1.5 py-1 text-[11px] leading-tight transition-colors duration-300 lg:px-[12px] lg:py-[clamp(6px,1.05vh,10px)] ${
                                   highlightLena || highlightAmira
                                     ? 'border-[#EFB748]/60 bg-[#194032]'
                                     : 'border-[#F9F4EE]/10 bg-[#123326]'
@@ -690,7 +693,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
                                 <p className="truncate font-medium text-[#F9F4EE]">
                                   {lead.name}
                                 </p>
-                                <p className="truncate text-[10px] text-[#DCE5DA]/70">
+                                <p className="truncate text-[10px] text-[#DCE5DA]/70 lg:mt-[4px]">
                                   {lead.detail}
                                 </p>
                               </div>
@@ -724,7 +727,7 @@ export function LiveDemoSection({ content }: LiveDemoSectionProps) {
       </div>
 
       {/* d. Scene tabs + Pause/Play button in one compact row */}
-      <div className="mt-[12px] flex w-full max-w-[1200px] shrink-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2 [@media(max-height:749px)]:mt-[8px]">
+      <div className="mt-[12px] flex w-full max-w-[1200px] shrink-0 flex-nowrap items-center justify-center gap-1.5 sm:gap-2 lg:mt-[clamp(12px,2.1vh,20px)]">
         <Tabs
           value={scene.id}
           onValueChange={handleTabChange}

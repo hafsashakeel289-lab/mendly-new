@@ -126,7 +126,7 @@ export function DemoCharts({
   };
 
   return (
-    <div className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1">
+    <div className="grid min-h-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:flex-1 lg:gap-[clamp(16px,2.5vh,24px)]">
       {/* Bar chart: new leads Mon–Fri */}
       <div
         className={`flex min-h-0 flex-col rounded-[14px] border p-4 transition-colors duration-500 ${
