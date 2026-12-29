@@ -139,7 +139,9 @@ export interface WorkflowContent {
 export interface ProblemCard {
   id: string;
   problem: string;
+  problemDescription?: string;
   answer: string;
+  answerDescription?: string;
   note?: string;
   tapHint: string;
   backHint: string;

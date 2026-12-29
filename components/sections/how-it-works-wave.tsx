@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -20,10 +20,42 @@ interface HowItWorksWaveProps {
   content: HowItWorksWaveContent;
 }
 
-const AUTO_ADVANCE_MS = 5000;
-const ACTIVE_RING_SHADOW =
-  '0 0 0 6px rgba(239, 183, 72, 0.30), 0 0 0 2px #EFB748';
-const NO_RING_SHADOW = '0 0 0 0 rgba(239, 183, 72, 0), 0 0 0 0 #EFB748';
+const TRAVEL_DURATION_MS = 3000;
+const HOLD_DURATION_MS = 2000;
+
+type WavePhase = 'hold' | 'travel';
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/** Find exact arc-length distances along the SVG path matching each step's center x */
+function computeStepLengths(
+  path: SVGPathElement,
+  stepXs: number[],
+): { total: number; lengths: number[] } {
+  const total = path.getTotalLength();
+  const sampleCount = 400;
+  const lengths = stepXs.map((targetX, idx) => {
+    if (idx === 0) return 0;
+    if (idx === stepXs.length - 1) return total;
+
+    let bestDist = total * (idx / (stepXs.length - 1));
+    let bestDiff = Infinity;
+    for (let i = 0; i <= sampleCount; i++) {
+      const dist = (i / sampleCount) * total;
+      const pt = path.getPointAtLength(dist);
+      const diff = Math.abs(pt.x - targetX);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestDist = dist;
+      }
+    }
+    return bestDist;
+  });
+
+  return { total, lengths };
+}
 
 export function HowItWorksWave({ content }: HowItWorksWaveProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -32,22 +64,85 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
   const mobileListRef = useRef<HTMLOListElement>(null);
   const mobileLineRef = useRef<HTMLDivElement>(null);
 
-  const progressPctRef = useRef(0);
-  const stepAnimRef = useRef<gsap.core.Timeline | null>(null);
-  const hasMountedWaveRef = useRef(false);
+  const pathMetricsRef = useRef<{ total: number; lengths: number[] }>({
+    total: 0,
+    lengths: [],
+  });
+
+  // Animation state kept in refs so rAF runs at 60fps with exact pause/resume
+  const phaseRef = useRef<WavePhase>('hold');
+  const phaseElapsedRef = useRef(0);
+  const fromStepRef = useRef(0);
+  const toStepRef = useRef(0);
+  const currentLengthRef = useRef(0);
+  const lastFrameRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const prefersReduced = useReducedMotion();
   const [activeStep, setActiveStep] = useState(0);
   const [inView, setInView] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [reducedPlayStarted, setReducedPlayStarted] = useState(false);
+  const [cardHovered, setCardHovered] = useState(false);
 
   const stepCount = content.steps.length;
-  const isPlaying =
-    !prefersReduced && inView && !userPaused && !hovered && !focused;
 
-  // Track visibility so auto-advance and background animations pause when off screen
+  // Under prefers-reduced-motion, do not auto-play until Play is clicked
+  const buttonPaused = prefersReduced ? !reducedPlayStarted : userPaused;
+  const shouldAdvance = inView && !buttonPaused && !cardHovered;
+
+  const paintAtLength = useCallback((dist: number, showDot: boolean) => {
+    const path = goldPathRef.current;
+    const dot = tipDotRef.current;
+    const { total } = pathMetricsRef.current;
+    if (!path || total <= 0) {
+      return;
+    }
+
+    const clamped = Math.max(0, Math.min(total, dist));
+    currentLengthRef.current = clamped;
+
+    path.style.strokeDasharray = `${total}`;
+    path.style.strokeDashoffset = `${total - clamped}`;
+
+    if (dot) {
+      const pt = path.getPointAtLength(clamped);
+      dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+      dot.style.opacity = showDot ? '1' : '0';
+    }
+  }, []);
+
+  // Measure SVG path once on mount & initialize resting visual state
+  useEffect(() => {
+    const path = goldPathRef.current;
+    if (!path) {
+      return;
+    }
+
+    const metrics = computeStepLengths(
+      path,
+      content.steps.map((s) => s.x),
+    );
+    pathMetricsRef.current = metrics;
+
+    const stepLength = metrics.lengths[fromStepRef.current] ?? metrics.lengths[0] ?? 0;
+    if (prefersReduced && !reducedPlayStarted) {
+      // Keep gold path visible and active step dot placed statically
+      path.style.strokeDasharray = `${metrics.total}`;
+      path.style.strokeDashoffset = '0';
+      const dot = tipDotRef.current;
+      if (dot) {
+        const pt = path.getPointAtLength(stepLength);
+        dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+        dot.style.opacity = '1';
+      }
+      currentLengthRef.current = stepLength;
+    } else {
+      paintAtLength(stepLength, true);
+    }
+  }, [content.steps, paintAtLength, prefersReduced, reducedPlayStarted]);
+
+  // Track visibility so animation pauses off screen and resumes when returning
   useEffect(() => {
     const node = sectionRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
@@ -60,25 +155,92 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         if (!entry) return;
         setInView(entry.isIntersecting);
       },
-      { threshold: 0.2 },
+      { threshold: 0.15 },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
 
-  // Auto-advance every 5 seconds while visible and not paused/hovered/focused
+  // Main requestAnimationFrame loop:
+  // For each step: 3s travel with ease-in-out -> arrive (highlight + update card) -> 2s hold
+  // Loops 1 -> 2 -> 3 -> 4 -> 5 -> restart at 1
   useEffect(() => {
-    if (!isPlaying) {
+    if (!shouldAdvance) {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      lastFrameRef.current = null;
       return;
     }
 
-    const id = window.setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % stepCount);
-    }, AUTO_ADVANCE_MS);
+    const tick = (now: number) => {
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = now;
+      }
+      // Cap frame delta so tab switching never causes a huge jump
+      const dt = Math.min(100, now - lastFrameRef.current);
+      lastFrameRef.current = now;
 
-    return () => window.clearInterval(id);
-  }, [isPlaying, stepCount]);
+      const { lengths, total } = pathMetricsRef.current;
+      if (total > 0 && lengths.length === stepCount) {
+        phaseElapsedRef.current += dt;
+
+        if (phaseRef.current === 'hold') {
+          const holdDist = lengths[fromStepRef.current] ?? 0;
+          paintAtLength(holdDist, true);
+
+          if (phaseElapsedRef.current >= HOLD_DURATION_MS) {
+            phaseElapsedRef.current = 0;
+
+            if (fromStepRef.current >= stepCount - 1) {
+              // After holding on step 5, restart cleanly from step 1
+              fromStepRef.current = 0;
+              toStepRef.current = 0;
+              phaseRef.current = 'hold';
+              setActiveStep(0);
+              paintAtLength(lengths[0] ?? 0, true);
+            } else {
+              // Begin 3s eased travel to the next circle
+              toStepRef.current = fromStepRef.current + 1;
+              phaseRef.current = 'travel';
+            }
+          }
+        } else {
+          // 'travel' phase
+          const startDist = lengths[fromStepRef.current] ?? 0;
+          const endDist = lengths[toStepRef.current] ?? total;
+          const t = Math.min(1, phaseElapsedRef.current / TRAVEL_DURATION_MS);
+          const eased = easeInOutCubic(t);
+          const dist = startDist + (endDist - startDist) * eased;
+
+          paintAtLength(dist, true);
+
+          if (t >= 1) {
+            // Arrived at target circle: highlight circle/label and update card
+            fromStepRef.current = toStepRef.current;
+            phaseRef.current = 'hold';
+            phaseElapsedRef.current = 0;
+            setActiveStep(toStepRef.current);
+            paintAtLength(endDist, true);
+          }
+        }
+      }
+
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    rafRef.current = window.requestAnimationFrame(tick);
+
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      lastFrameRef.current = null;
+    };
+  }, [paintAtLength, shouldAdvance, stepCount]);
 
   // Keep mobile vertical line filling on scroll (no pinning)
   useGSAP(
@@ -125,163 +287,60 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     { scope: sectionRef, dependencies: [prefersReduced] },
   );
 
-  // Animate desktop gold line + traveling gold dot + circle states on step changes
-  useEffect(() => {
-    registerGsapPlugins();
-    const section = sectionRef.current;
-    const goldPath = goldPathRef.current;
-    const tipDot = tipDotRef.current;
-    if (!section || !goldPath || !tipDot) {
-      return;
-    }
-
-    const circleEls = Array.from(
-      section.querySelectorAll<HTMLButtonElement>('[data-wave-circle]'),
-    );
-
-    stepAnimRef.current?.kill();
-    stepAnimRef.current = null;
-
-    const targetPct = activeStep / Math.max(1, stepCount - 1);
-
-    const applyCircleStyles = (animated: boolean) => {
-      circleEls.forEach((circle, idx) => {
-        const isCurrent = idx === activeStep;
-        const isPast = idx < activeStep;
-        const props = {
-          backgroundColor: isCurrent || isPast ? '#224F3B' : '#E8EFE7',
-          borderColor: isCurrent
-            ? '#EFB748'
-            : isPast
-              ? '#224F3B'
-              : '#C5D1C3',
-          color: isCurrent || isPast ? '#F9F4EE' : '#3E5B4D',
-          boxShadow: isCurrent ? ACTIVE_RING_SHADOW : NO_RING_SHADOW,
-          scale: isCurrent ? 1.06 : 1,
-        };
-
-        if (animated) {
-          gsap.to(circle, {
-            ...props,
-            duration: 0.28,
-            ease: 'power2.out',
-            overwrite: 'auto',
-          });
-        } else {
-          gsap.set(circle, props);
-        }
-      });
-    };
-
-    // Reduced motion: complete diagram statically with zero travel
-    if (prefersReduced) {
-      gsap.set(goldPath, { drawSVG: '100%' });
-      gsap.set(tipDot, { opacity: 0 });
-      progressPctRef.current = targetPct;
-      applyCircleStyles(false);
-      hasMountedWaveRef.current = true;
-      return;
-    }
-
-    // First mount: place dot cleanly at step 1 without a jarring jump
-    if (!hasMountedWaveRef.current) {
-      hasMountedWaveRef.current = true;
-      progressPctRef.current = targetPct;
-      gsap.set(goldPath, { drawSVG: `${targetPct * 100}%` });
-      gsap.set(tipDot, {
-        opacity: 1,
-        motionPath: {
-          path: goldPath,
-          align: goldPath,
-          alignOrigin: [0.5, 0.5],
-          start: targetPct,
-          end: targetPct,
-        },
-      });
-      applyCircleStyles(false);
-      return;
-    }
-
-    const startPct = progressPctRef.current;
-    const isWrapToStart = activeStep === 0 && startPct > 0.5;
-    const tl = gsap.timeline({
-      onComplete: () => {
-        progressPctRef.current = targetPct;
-      },
-    });
-    stepAnimRef.current = tl;
-
-    if (isWrapToStart) {
-      // Smoothly reset path and return dot to step 1 on loop restart
-      tl.to(tipDot, { opacity: 0, duration: 0.2, ease: 'power1.out' }, 0);
-      tl.to(goldPath, { drawSVG: '0%', duration: 0.45, ease: 'power2.inOut' }, 0);
-      tl.set(
-        tipDot,
-        {
-          motionPath: {
-            path: goldPath,
-            align: goldPath,
-            alignOrigin: [0.5, 0.5],
-            start: 0,
-            end: 0,
-          },
-        },
-        0.46,
-      );
-      tl.to(tipDot, { opacity: 1, duration: 0.22, ease: 'power1.out' }, 0.46);
-      tl.call(() => applyCircleStyles(true), undefined, 0.46);
-    } else {
-      const distance = Math.abs(targetPct - startPct);
-      const travelDuration = Math.max(0.45, Math.min(1.05, distance * 3.4));
-
-      tl.to(
-        goldPath,
-        {
-          drawSVG: `${targetPct * 100}%`,
-          duration: travelDuration,
-          ease: 'power2.inOut',
-        },
-        0,
-      );
-      tl.to(
-        tipDot,
-        {
-          opacity: 1,
-          motionPath: {
-            path: goldPath,
-            align: goldPath,
-            alignOrigin: [0.5, 0.5],
-            start: startPct,
-            end: targetPct,
-          },
-          duration: travelDuration,
-          ease: 'power2.inOut',
-        },
-        0,
-      );
-      tl.call(
-        () => applyCircleStyles(true),
-        undefined,
-        Math.max(0, travelDuration - 0.14),
-      );
-    }
-
-    progressPctRef.current = targetPct;
-
-    return () => {
-      tl.kill();
-    };
-  }, [activeStep, prefersReduced, stepCount]);
-
+  // Clicking a step jumps the dot there immediately and continues from that step
   const handleStepClick = (index: number) => {
-    setActiveStep(index);
+    const safeIdx = Math.max(0, Math.min(stepCount - 1, index));
+    fromStepRef.current = safeIdx;
+    toStepRef.current = safeIdx;
+    phaseRef.current = 'hold';
+    phaseElapsedRef.current = 0;
+    lastFrameRef.current = null;
+
+    setActiveStep(safeIdx);
+
+    const { lengths, total } = pathMetricsRef.current;
+    const targetDist = lengths[safeIdx] ?? 0;
+
+    if (prefersReduced && !reducedPlayStarted) {
+      const path = goldPathRef.current;
+      const dot = tipDotRef.current;
+      if (path && total > 0) {
+        path.style.strokeDasharray = `${total}`;
+        path.style.strokeDashoffset = '0';
+        if (dot) {
+          const pt = path.getPointAtLength(targetDist);
+          dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+          dot.style.opacity = '1';
+        }
+      }
+      currentLengthRef.current = targetDist;
+    } else {
+      paintAtLength(targetDist, true);
+    }
   };
 
   const togglePause = () => {
     if (prefersReduced) {
+      setReducedPlayStarted((prev) => {
+        const next = !prev;
+        if (next) {
+          // Ensure path and dot sync from current active step when Play starts
+          const targetDist =
+            pathMetricsRef.current.lengths[fromStepRef.current] ?? 0;
+          paintAtLength(targetDist, true);
+          lastFrameRef.current = null;
+        }
+        return next;
+      });
       return;
     }
-    setUserPaused((prev) => !prev);
+    setUserPaused((prev) => {
+      const next = !prev;
+      if (!next) {
+        lastFrameRef.current = null;
+      }
+      return next;
+    });
   };
 
   const currentStep = content.steps[activeStep] ?? content.steps[0];
@@ -293,14 +352,6 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
       data-bg-paused={bgPaused ? 'true' : 'false'}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-          setFocused(false);
-        }
-      }}
       className="relative isolate flex w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#F9F4EE] px-5 pb-20 pt-10 text-[#0E2A20] sm:scroll-mt-[76px] sm:px-8 [@media(min-width:900px)]:min-h-[calc(100svh-76px)] [@media(min-width:900px)]:pb-[clamp(24px,3.2vh,36px)] [@media(min-width:900px)]:pt-[clamp(24px,3.8vh,40px)]"
     >
       {/* Subtle background layer: 3 drifting wave lines + 2 soft glows (transform & opacity only) */}
@@ -399,7 +450,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       {/* DESKTOP 5-STEP WAVE (>= 900px) — all five steps visible at all times */}
       <div className="mt-3 hidden w-full max-w-[1060px] shrink-0 [@media(min-width:900px)]:block [@media(min-width:900px)_and_(max-height:799px)]:mt-2 [@media(min-width:900px)_and_(max-height:799px)]:max-w-[940px]">
         <div className="relative aspect-[1100/340] w-full">
-          {/* Smooth SVG curve: wide sage track + thinner gold line + glowing traveling dot */}
+          {/* Smooth SVG curve: wide sage track + gold line filled behind moving dot */}
           <svg
             aria-hidden="true"
             viewBox={`0 0 ${HOW_IT_WORKS_VIEWBOX.width} ${HOW_IT_WORKS_VIEWBOX.height}`}
@@ -420,9 +471,19 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
               stroke="#EFB748"
               strokeWidth="4"
               strokeLinecap="round"
+              style={{
+                strokeDasharray: 1200,
+                strokeDashoffset: prefersReduced ? 0 : 1200,
+              }}
             />
-            <g ref={tipDotRef} style={{ opacity: 0 }}>
-              <circle r="11" fill="#EFB748" opacity="0.28" />
+            {/* Glowing gold dot moved smoothly along exact SVG path via getPointAtLength() */}
+            <g
+              ref={tipDotRef}
+              transform={`translate(${content.steps[0]?.x ?? 110}, ${content.steps[0]?.y ?? 140})`}
+              style={{ opacity: 0 }}
+            >
+              <circle r="15" fill="#EFB748" opacity="0.18" />
+              <circle r="10" fill="#EFB748" opacity="0.34" />
               <circle
                 r="5.5"
                 fill="#EFB748"
@@ -439,6 +500,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
               const topPct = (step.y / HOW_IT_WORKS_VIEWBOX.height) * 100;
               const isHigh = step.position === 'high';
               const isCurrent = activeStep === idx;
+              const isPast = idx < activeStep;
 
               return (
                 <li
@@ -453,7 +515,13 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
                     onClick={() => handleStepClick(idx)}
                     aria-label={`Step ${step.number}: ${step.title}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className="absolute left-0 top-0 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 border-[#C5D1C3] bg-[#E8EFE7] font-[family-name:var(--font-poppins)] text-[15px] font-bold tabular-nums text-[#3E5B4D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748] lg:h-12 lg:w-12 lg:text-[16px]"
+                    className={`absolute left-0 top-0 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-2 font-[family-name:var(--font-poppins)] text-[15px] font-bold tabular-nums transition-[transform,background-color,border-color,color,box-shadow] duration-300 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748] lg:h-12 lg:w-12 lg:text-[16px] ${
+                      isCurrent
+                        ? 'scale-105 border-[#EFB748] bg-[#224F3B] text-[#F9F4EE] shadow-[0_0_0_6px_rgba(239,183,72,0.30),0_0_0_2px_#EFB748]'
+                        : isPast
+                          ? 'scale-100 border-[#224F3B] bg-[#224F3B] text-[#F9F4EE] shadow-none'
+                          : 'scale-100 border-[#C5D1C3] bg-[#E8EFE7] text-[#3E5B4D] shadow-none'
+                    }`}
                   >
                     {step.number}
                   </button>
@@ -465,9 +533,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
                     aria-hidden="true"
                     tabIndex={-1}
                     className={`absolute left-0 w-[190px] -translate-x-1/2 cursor-pointer rounded-[12px] px-2.5 py-1.5 text-center transition-all duration-300 lg:w-[214px] ${
-                      isHigh
-                        ? 'bottom-[34px]'
-                        : 'top-[34px]'
+                      isHigh ? 'bottom-[34px]' : 'top-[34px]'
                     } ${
                       isCurrent
                         ? 'bg-[#EFB748]/14 opacity-100 ring-1 ring-[#EFB748]/45'
@@ -488,25 +554,26 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         </div>
       </div>
 
-      {/* Desktop richer bottom card: fixed height so nothing jumps between steps */}
+      {/* Desktop richer bottom card: pause ONLY when mouse hovers over this dark card */}
       <div
         aria-live="polite"
+        onMouseEnter={() => setCardHovered(true)}
+        onMouseLeave={() => setCardHovered(false)}
         className="relative mt-2 hidden h-[196px] w-full max-w-[960px] shrink-0 overflow-hidden rounded-[22px] border border-[#0E2A20]/10 bg-[#14362A] px-7 py-5 text-[#F9F4EE] shadow-[var(--shadow-soft-md)] [@media(min-width:900px)]:flex [@media(min-width:900px)]:flex-col [@media(min-width:900px)]:justify-center"
       >
-        {/* Stationary compact Pause / Play control */}
+        {/* Stationary compact Pause / Play control (enabled under prefers-reduced-motion) */}
         <button
           type="button"
           onClick={togglePause}
-          disabled={prefersReduced}
-          aria-pressed={userPaused}
+          aria-pressed={buttonPaused}
           aria-label={
-            userPaused
+            buttonPaused
               ? `${content.controls.playLabel} step rotation`
               : `${content.controls.pauseLabel} step rotation`
           }
-          className="absolute right-5 top-5 z-10 inline-flex h-8 items-center gap-1.5 rounded-full border border-[#F9F4EE]/18 bg-[#0E2A20]/80 px-3 text-[11.5px] font-medium text-[#DCE5DA] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748] disabled:cursor-not-allowed disabled:opacity-45"
+          className="absolute right-5 top-5 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#F9F4EE]/18 bg-[#0E2A20]/80 px-3 text-[11.5px] font-medium text-[#DCE5DA] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
         >
-          {userPaused || prefersReduced ? (
+          {buttonPaused ? (
             <>
               <Play className="h-3 w-3" aria-hidden="true" />
               <span>{content.controls.playLabel}</span>

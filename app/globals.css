@@ -200,28 +200,38 @@ h6 {
 
 /* Problem section 3D flip cards (transform only, works on hover, focus & tap) */
 .flip-card-scene {
-  perspective: 1100px;
+  perspective: 1200px;
 }
 
 .flip-card-inner {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 1.2s cubic-bezier(0.45, 0, 0.2, 1);
+  transition-delay: 0ms;
+  will-change: transform;
 }
 
-.flip-card-scene:hover .flip-card-inner,
+.flip-card-scene:hover .flip-card-inner {
+  transform: rotateY(180deg);
+  transition-delay: 150ms;
+}
+
 .flip-card-scene:focus-visible .flip-card-inner,
 .flip-card-scene[data-flipped='true'] .flip-card-inner {
   transform: rotateY(180deg);
+  transition-delay: 0ms;
 }
 
 .flip-card-face {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
 }
 
 .flip-card-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
 }
 
 /* Bento card cursor-following gold border */

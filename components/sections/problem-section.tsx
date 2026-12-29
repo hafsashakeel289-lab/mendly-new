@@ -116,6 +116,31 @@ export function ProblemSection({ content }: ProblemSectionProps) {
         >
           {content.cards.map((card, idx) => {
             const isFlipped = Boolean(flippedIds[card.id]);
+            // Cards 2 & 3 (idx 1, 2): cream front / green back; Cards 1 & 4 (idx 0, 3): green front / cream back
+            const isCreamFront = idx === 1 || idx === 2;
+
+            const frontSurface = isCreamFront
+              ? 'border-[#0E2A20]/12 bg-[#F9F4EE] text-[#0E2A20] shadow-[var(--shadow-soft-lg)]'
+              : 'border-[#F9F4EE]/15 bg-[#1F4D3A] text-[#F9F4EE] shadow-[var(--shadow-soft-dark)]';
+            const backSurface = isCreamFront
+              ? 'border-[#EFB748]/45 bg-[#1F4D3A] text-[#F9F4EE] shadow-[var(--shadow-soft-dark)]'
+              : 'border-[#EFB748]/55 bg-[#F9F4EE] text-[#0E2A20] shadow-[var(--shadow-soft-lg)]';
+
+            const frontNumColor = isCreamFront ? 'text-[#224F3B]' : 'text-[#EFB748]';
+            const frontLabelColor = isCreamFront ? 'text-[#224F3B]/80' : 'text-[#EFB748]';
+            const frontTitleColor = isCreamFront ? 'text-[#0E2A20]' : 'text-[#F9F4EE]';
+            const frontBodyColor = isCreamFront ? 'text-[#224F3B]' : 'text-[#DCE5DA]/88';
+            const frontFooterColor = isCreamFront
+              ? 'border-[#0E2A20]/12 text-[#224F3B]/80'
+              : 'border-[#F9F4EE]/14 text-[#DCE5DA]/80';
+
+            const backLabelColor = isCreamFront ? 'text-[#EFB748]' : 'text-[#224F3B]';
+            const backTitleColor = isCreamFront ? 'text-[#F9F4EE]' : 'text-[#0E2A20]';
+            const backBodyColor = isCreamFront ? 'text-[#DCE5DA]/90' : 'text-[#224F3B]';
+            const backFooterColor = isCreamFront
+              ? 'border-[#F9F4EE]/14 text-[#DCE5DA]/80'
+              : 'border-[#0E2A20]/12 text-[#224F3B]/80';
+
             return (
               <div key={card.id} data-scatter-card="" className="will-change-transform">
                 <button
@@ -123,43 +148,75 @@ export function ProblemSection({ content }: ProblemSectionProps) {
                   data-flipped={isFlipped ? 'true' : 'false'}
                   aria-pressed={isFlipped}
                   onClick={() => toggleCard(card.id)}
-                  className="flip-card-scene group block h-[240px] w-full rounded-[24px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748] sm:h-[260px]"
+                  className="flip-card-scene group block h-[310px] w-full cursor-pointer rounded-[24px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#EFB748] sm:h-[320px] lg:h-[330px]"
                 >
                   <div className="flip-card-inner h-full w-full">
                     {/* Front: Problem */}
-                    <div className="flip-card-face absolute inset-0 flex flex-col justify-between rounded-[24px] border border-[#F9F4EE]/15 bg-[#123326] p-6 shadow-[var(--shadow-soft-dark)]">
+                    <div
+                      className={`flip-card-face absolute inset-0 flex flex-col justify-between rounded-[24px] border p-6 ${frontSurface}`}
+                    >
                       <div>
-                        <span className="font-[family-name:var(--font-poppins)] text-xs font-semibold tabular-nums text-[#EFB748]">
-                          0{idx + 1}
-                        </span>
-                        <h3 className="mt-4 font-[family-name:var(--font-poppins)] text-[length:var(--text-h4)] font-semibold leading-snug text-[#F9F4EE]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`font-[family-name:var(--font-poppins)] text-xs font-semibold tabular-nums ${frontNumColor}`}
+                          >
+                            0{idx + 1}
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-semibold uppercase tracking-[0.12em] ${frontLabelColor}`}
+                          >
+                            THE PROBLEM
+                          </span>
+                        </div>
+                        <h3
+                          className={`mt-4 font-[family-name:var(--font-poppins)] text-[length:var(--text-h4)] font-semibold leading-snug ${frontTitleColor}`}
+                        >
                           {card.problem}
                         </h3>
+                        {card.problemDescription ? (
+                          <p
+                            className={`mt-2.5 text-[14px] leading-[1.5] ${frontBodyColor}`}
+                          >
+                            {card.problemDescription}
+                          </p>
+                        ) : null}
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#F9F4EE]/12 pt-3 text-xs text-[#DCE5DA]/70">
+                      <div
+                        className={`flex items-center justify-between border-t pt-3 text-xs ${frontFooterColor}`}
+                      >
                         <span>{card.tapHint}</span>
                         <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>
                     </div>
 
-                    {/* Back: Answer */}
-                    <div className="flip-card-face flip-card-back absolute inset-0 flex flex-col justify-between rounded-[24px] border border-[#EFB748]/55 bg-[#F9F4EE] p-6 text-[#0E2A20] shadow-[var(--shadow-soft-lg)]">
+                    {/* Back: How Mendly helps */}
+                    <div
+                      className={`flip-card-face flip-card-back absolute inset-0 flex flex-col justify-between rounded-[24px] border p-6 ${backSurface}`}
+                    >
                       <div>
-                        <span className="font-[family-name:var(--font-poppins)] text-xs font-semibold tabular-nums text-[#224F3B]">
-                          0{idx + 1}
+                        <span
+                          className={`block text-[10.5px] font-semibold uppercase tracking-[0.12em] ${backLabelColor}`}
+                        >
+                          HOW MENDLY HELPS
                         </span>
-                        <p className="mt-4 font-[family-name:var(--font-poppins)] text-[length:var(--text-h4)] font-semibold leading-snug text-[#0E2A20]">
+                        <h3
+                          className={`mt-4 font-[family-name:var(--font-poppins)] text-[length:var(--text-h4)] font-semibold leading-snug ${backTitleColor}`}
+                        >
                           {card.answer}
-                        </p>
-                        {card.note ? (
-                          <p className="mt-2.5 text-xs font-medium text-[#224F3B]">
-                            {card.note}
+                        </h3>
+                        {card.answerDescription ? (
+                          <p
+                            className={`mt-2.5 text-[14px] leading-[1.5] ${backBodyColor}`}
+                          >
+                            {card.answerDescription}
                           </p>
                         ) : null}
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#0E2A20]/12 pt-3 text-xs text-[#224F3B]/80">
+                      <div
+                        className={`flex items-center justify-between border-t pt-3 text-xs ${backFooterColor}`}
+                      >
                         <span>{card.backHint}</span>
                         <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>

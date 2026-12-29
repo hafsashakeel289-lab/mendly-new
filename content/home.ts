@@ -90,29 +90,43 @@ export const homeContent: HomeContent = {
       {
         id: 'voice-note',
         problem: "Can't type between showings",
-        answer: 'Send a voice note.',
+        problemDescription:
+          "You're driving or with a client, so notes wait and details get lost.",
+        answer: 'Just say it',
+        answerDescription:
+          'Send a voice note. Mendly turns it into a task for you to review.',
         tapHint: 'Flip for answer',
         backHint: 'Flip back',
       },
       {
         id: 'new-lead',
         problem: 'A new lead is waiting',
-        answer: 'Get a reply draft to approve.',
-        note: 'Growth and Team',
+        problemDescription:
+          "An enquiry arrives while you're busy, and the buyer may contact another agent.",
+        answer: 'A reply is drafted',
+        answerDescription:
+          'Mendly asks about budget and timing. You approve before it sends. Growth and Team plans.',
         tapHint: 'Flip for answer',
         backHint: 'Flip back',
       },
       {
         id: 'follow-up',
         problem: 'Forgot to follow up',
-        answer: 'Ask "Who do I follow up today?"',
+        problemDescription:
+          'A promised call slips after a busy day, and the client goes cold.',
+        answer: 'Know who is next',
+        answerDescription:
+          'Ask who to follow up today. Mendly lists them and drafts the message.',
         tapHint: 'Flip for answer',
         backHint: 'Flip back',
       },
       {
         id: 'laptop-file',
         problem: 'The file is on your laptop',
-        answer: 'Ask for it in chat.',
+        problemDescription: "A client needs a document while you're out.",
+        answer: 'Ask from your phone',
+        answerDescription:
+          'Mendly finds it and sends it to your chat. Your computer must be on.',
         tapHint: 'Flip for answer',
         backHint: 'Flip back',
       },

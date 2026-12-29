@@ -29,20 +29,46 @@ interface IntegrationsStripProps {
 function renderIntegrationLogo(logo: IntegrationLogoKey) {
   switch (logo) {
     case 'telegram':
-      return <SiTelegram className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return (
+        <SiTelegram
+          className="h-6 w-6 shrink-0 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
+      );
     case 'whatsapp':
-      return <SiWhatsapp className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return (
+        <SiWhatsapp
+          className="h-6 w-6 shrink-0 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
+      );
     case 'gmail':
-      return <SiGmail className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return (
+        <SiGmail
+          className="h-6 w-6 shrink-0 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
+      );
     case 'google-calendar':
       return (
-        <SiGooglecalendar className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <SiGooglecalendar
+          className="h-6 w-6 shrink-0 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
       );
     case 'hubspot':
-      return <SiHubspot className="h-5 w-5 shrink-0" aria-hidden="true" />;
+      return (
+        <SiHubspot
+          className="h-6 w-6 shrink-0 sm:h-8 sm:w-8"
+          aria-hidden="true"
+        />
+      );
     case 'salesforce':
       return (
-        <FaSalesforce className="h-5 w-auto shrink-0" aria-hidden="true" />
+        <FaSalesforce
+          className="h-6 w-auto shrink-0 sm:h-8 sm:w-auto"
+          aria-hidden="true"
+        />
       );
     case 'pipedrive':
       // Official Pipedrive icon is not included in react-icons; rendered as text only.
@@ -64,14 +90,14 @@ function IntegrationMark({
       <TooltipTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-1 text-[#F9F4EE]/70 transition-colors duration-200 hover:text-[#F9F4EE] focus-visible:text-[#F9F4EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
+          className="inline-flex h-10 shrink-0 items-center gap-3 whitespace-nowrap rounded-md px-1 text-[#F9F4EE]/70 transition-colors duration-200 hover:text-[#F9F4EE] focus-visible:text-[#F9F4EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
         >
           {icon}
-          <span className="font-[family-name:var(--font-poppins)] text-[13px] font-medium leading-none tracking-[-0.01em]">
+          <span className="font-[family-name:var(--font-poppins)] text-[16px] font-medium leading-none tracking-[-0.01em] sm:text-[20px]">
             {item.name}
           </span>
           {item.status === 'comingSoon' ? (
-            <span className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-[#EFB748]/90">
+            <span className="text-[11px] font-semibold uppercase leading-none tracking-[0.08em] text-[#EFB748]/90 sm:text-[14px]">
               {soonLabel}
             </span>
           ) : null}
@@ -111,7 +137,7 @@ export function IntegrationsStrip({ content }: IntegrationsStripProps) {
     >
       <TooltipProvider delayDuration={120}>
         {prefersReduced ? (
-          <div className="flex max-w-full items-center justify-center gap-x-6 overflow-x-auto px-2">
+          <div className="flex max-w-full items-center justify-center gap-x-[48px] overflow-x-auto px-2 sm:gap-x-[88px]">
             {visibleItems.map((item) => (
               <IntegrationMark
                 key={item.id}
@@ -133,7 +159,7 @@ export function IntegrationsStrip({ content }: IntegrationsStripProps) {
             <Marquee
               pauseOnHover
               repeat={4}
-              className="p-0 [--duration:42s] [--gap:2.5rem] sm:[--gap:3.25rem]"
+              className="p-0 [--duration:42s] [--gap:48px] sm:[--gap:88px]"
             >
               {visibleItems.map((item) => (
                 <IntegrationMark

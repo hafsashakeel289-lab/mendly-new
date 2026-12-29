@@ -383,7 +383,7 @@ export function HeroSection({
       </div>
 
       {/* Layer 5: Centered content + tool-logo strip in normal flow */}
-      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center pb-[clamp(56px,7svh,80px)] pt-[84px] sm:pt-[90px] [@media(max-height:799px)]:pt-[76px]">
+      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center pb-[clamp(36px,8svh,64px)] pt-[84px] sm:justify-end sm:pb-[clamp(36px,10.35vh,100px)] sm:pt-[clamp(80px,9.5vh,92px)] [@media(max-height:799px)]:pt-[76px]">
         <div className="mx-auto w-full max-w-[850px] px-[var(--spacing-container-x)] text-center">
         <p
           data-hero-enter=""
@@ -520,7 +520,7 @@ export function HeroSection({
         </div>
 
         {/* Tool-logo marquee directly below the SMS note with flexible spacing */}
-        <div className="mt-[clamp(32px,7svh,64px)] w-full">
+        <div className="mt-[clamp(32px,7svh,56px)] w-full sm:mt-[clamp(32px,11.6vh,112px)]">
           <IntegrationsStrip content={integrations} />
         </div>
       </div>
