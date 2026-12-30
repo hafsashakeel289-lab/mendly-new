@@ -1,3 +1,4 @@
+import { HomeKendalAnimations } from '@/components/motion/kendal/home-kendal-animations';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ConnectingThread } from '@/components/motion/connecting-thread';
@@ -117,6 +118,7 @@ export default function HomePage() {
 
       <SiteFooter site={siteContent} seamlessTop />
       <MendlyAgent />
+      <HomeKendalAnimations />
     </>
   );
 }

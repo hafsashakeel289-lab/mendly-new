@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { PageFade } from '@/components/motion/kendal/page-fade';
 import { PricingAnimated } from '@/components/pricing/pricing-animated';
 import { SiteFooter } from '@/components/sections/site-footer';
 import { SiteHeader } from '@/components/sections/site-header';
@@ -37,9 +38,11 @@ export default function PricingPage() {
         />
       ))}
       <SiteHeader brandName={siteContent.brand.name} nav={siteContent.nav} />
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <PricingAnimated content={pricingContent} />
-      </main>
+      <PageFade>
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <PricingAnimated content={pricingContent} />
+        </main>
+      </PageFade>
       <SiteFooter site={siteContent} />
     </>
   );

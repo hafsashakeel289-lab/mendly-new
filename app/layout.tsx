@@ -1,3 +1,4 @@
+import { FooterKendalAnimations } from '@/components/motion/kendal/footer-kendal-animations';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Poppins } from 'next/font/google';
 import Script from 'next/script';
@@ -81,6 +82,7 @@ export default function RootLayout({
           <SmoothScroll>{children}</SmoothScroll>
           <Toaster />
           <ConsentBanner />
+          <FooterKendalAnimations />
         </TooltipProvider>
         {analyticsDomain && !analyticsDomain.includes('[') ? (
           <Script
@@ -90,6 +92,7 @@ export default function RootLayout({
             strategy="afterInteractive"
           />
         ) : null}
+        <FooterKendalAnimations />
       </body>
     </html>
   );
