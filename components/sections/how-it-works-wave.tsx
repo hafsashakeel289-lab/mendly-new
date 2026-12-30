@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   gsap,
@@ -20,13 +19,8 @@ interface HowItWorksWaveProps {
   content: HowItWorksWaveContent;
 }
 
-const TRAVEL_DURATION_MS = 3000;
-const HOLD_DURATION_MS = 2000;
-
-type WavePhase = 'hold' | 'travel';
-
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 /** Find exact arc-length distances along the SVG path matching each step's center x */
@@ -68,91 +62,106 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     total: 0,
     lengths: [],
   });
-
-  // Animation state kept in refs so rAF runs at 60fps with exact pause/resume
-  const phaseRef = useRef<WavePhase>('hold');
-  const phaseElapsedRef = useRef(0);
-  const fromStepRef = useRef(0);
-  const toStepRef = useRef(0);
-  const currentLengthRef = useRef(0);
-  const lastFrameRef = useRef<number | null>(null);
+  const activeStepRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
   const prefersReduced = useReducedMotion();
   const [activeStep, setActiveStep] = useState(0);
   const [inView, setInView] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
-  const [reducedPlayStarted, setReducedPlayStarted] = useState(false);
-  const [cardHovered, setCardHovered] = useState(false);
 
   const stepCount = content.steps.length;
 
-  // Under prefers-reduced-motion, do not auto-play until Play is clicked
-  const buttonPaused = prefersReduced ? !reducedPlayStarted : userPaused;
-  const shouldAdvance = inView && !buttonPaused && !cardHovered;
-
-  const paintAtLength = useCallback((dist: number, showDot: boolean) => {
-    const path = goldPathRef.current;
-    const dot = tipDotRef.current;
-    const { total } = pathMetricsRef.current;
-    if (!path || total <= 0) {
-      return;
-    }
-
-    const clamped = Math.max(0, Math.min(total, dist));
-    currentLengthRef.current = clamped;
-
-    path.style.strokeDasharray = `${total}`;
-    path.style.strokeDashoffset = `${total - clamped}`;
-
-    if (dot) {
-      const pt = path.getPointAtLength(clamped);
-      dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-      dot.style.opacity = showDot ? '1' : '0';
-    }
-  }, []);
-
-  // Track visibility across re-entries: start when >=30% visible, restart from step 1 on re-entry after going fully off screen
-  const wasInViewRef = useRef(false);
-  const isReducedStaticRef = useRef(prefersReduced && !reducedPlayStarted);
-  useEffect(() => {
-    isReducedStaticRef.current = prefersReduced && !reducedPlayStarted;
-  }, [prefersReduced, reducedPlayStarted]);
-
-  // Measure SVG path once on mount & initialize resting visual state
-  useEffect(() => {
-    const path = goldPathRef.current;
-    if (!path) {
-      return;
-    }
-
-    const metrics = computeStepLengths(
-      path,
-      content.steps.map((s) => s.x),
-    );
-    pathMetricsRef.current = metrics;
-
-    const stepLength =
-      metrics.lengths[fromStepRef.current] ?? metrics.lengths[0] ?? 0;
-    if (prefersReduced && !reducedPlayStarted) {
-      path.style.strokeDasharray = `${metrics.total}`;
-      path.style.strokeDashoffset = '0';
+  const paintAtProgress = useCallback(
+    (progress: number) => {
+      const path = goldPathRef.current;
       const dot = tipDotRef.current;
+      const { total, lengths } = pathMetricsRef.current;
+      if (!path || total <= 0) {
+        return;
+      }
+
+      const clampedProgress = clamp(progress, 0, 1);
+      const dist = clampedProgress * total;
+
+      path.style.strokeDasharray = `${total}`;
+      path.style.strokeDashoffset = `${total - dist}`;
+
       if (dot) {
-        const pt = path.getPointAtLength(stepLength);
+        const pt = path.getPointAtLength(dist);
         dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
         dot.style.opacity = '1';
       }
-      currentLengthRef.current = stepLength;
-    } else {
-      paintAtLength(stepLength, true);
-    }
-  }, [content.steps, paintAtLength, prefersReduced, reducedPlayStarted]);
 
-  // IntersectionObserver with [0, 0.3]:
-  // - Enter & restart from step 1 once ~30% visible after having been fully off screen
-  // - Keep running smoothly even if scroll temporarily dips ratio below 30%
-  // - Pause ONLY when fully off screen (!entry.isIntersecting)
+      // Active step advances as the dot reaches each circle (and reverses scrolling up)
+      if (lengths.length === stepCount) {
+        const tolerance = total * 0.008;
+        let nextStep = 0;
+        for (let i = 0; i < stepCount; i++) {
+          if (dist >= (lengths[i] ?? 0) - tolerance) {
+            nextStep = i;
+          }
+        }
+        if (nextStep !== activeStepRef.current) {
+          activeStepRef.current = nextStep;
+          setActiveStep(nextStep);
+        }
+      }
+    },
+    [stepCount],
+  );
+
+  // Measure SVG path & drive gold dot + line directly from window scroll position
+  useEffect(() => {
+    const wrapper = sectionRef.current;
+    const path = goldPathRef.current;
+    if (!wrapper || !path) {
+      return;
+    }
+
+    pathMetricsRef.current = computeStepLengths(
+      path,
+      content.steps.map((s) => s.x),
+    );
+
+    const desktopMq = window.matchMedia('(min-width: 900px)');
+
+    const updateFromScroll = () => {
+      rafRef.current = null;
+      if (!desktopMq.matches) {
+        return;
+      }
+      const rect = wrapper.getBoundingClientRect();
+      const maxScroll = wrapper.offsetHeight - window.innerHeight;
+      const progress = maxScroll > 0 ? clamp(-rect.top / maxScroll, 0, 1) : 0;
+      paintAtProgress(progress);
+    };
+
+    const scheduleUpdate = () => {
+      if (rafRef.current !== null) {
+        return;
+      }
+      rafRef.current = window.requestAnimationFrame(updateFromScroll);
+    };
+
+    // Sync initial state on mount
+    updateFromScroll();
+
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    desktopMq.addEventListener('change', scheduleUpdate);
+
+    return () => {
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      desktopMq.removeEventListener('change', scheduleUpdate);
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [content.steps, paintAtProgress]);
+
+  // Pause decorative background CSS drift when off screen (does not affect dot)
   useEffect(() => {
     const node = sectionRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') {
@@ -163,143 +172,68 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-
-        if (!entry.isIntersecting) {
-          // Fully off screen: pause and arm re-entry restart
-          if (wasInViewRef.current) {
-            wasInViewRef.current = false;
-            setInView(false);
-          }
-          return;
-        }
-
-        if (!wasInViewRef.current && entry.intersectionRatio >= 0.3) {
-          // Just came back into view (>= 30%): restart cleanly from step 1
-          wasInViewRef.current = true;
-          fromStepRef.current = 0;
-          toStepRef.current = 0;
-          phaseRef.current = 'hold';
-          phaseElapsedRef.current = 0;
-          lastFrameRef.current = null;
-          setActiveStep(0);
-
-          const { total, lengths } = pathMetricsRef.current;
-          const startLen = lengths[0] ?? 0;
-          if (isReducedStaticRef.current) {
-            const path = goldPathRef.current;
-            const dot = tipDotRef.current;
-            if (path && total > 0) {
-              path.style.strokeDasharray = `${total}`;
-              path.style.strokeDashoffset = '0';
-              if (dot) {
-                const pt = path.getPointAtLength(startLen);
-                dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-                dot.style.opacity = '1';
-              }
-            }
-            currentLengthRef.current = startLen;
-          } else {
-            paintAtLength(startLen, true);
-          }
-          setInView(true);
-        }
+        setInView(entry.isIntersecting);
       },
-      { threshold: [0, 0.3] },
+      { threshold: 0 },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, [paintAtLength]);
+  }, []);
 
-  // Single guarded requestAnimationFrame loop:
-  // For each step: 3s travel with ease-in-out -> arrive (highlight + update card) -> 2s hold
-  // Loops 1 -> 2 -> 3 -> 4 -> 5 -> restart at 1
+  // Mobile (< 900px): highlight each step as it scrolls into view (no pinning)
   useEffect(() => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    lastFrameRef.current = null;
-
-    if (!shouldAdvance) {
+    const list = mobileListRef.current;
+    if (!list || typeof IntersectionObserver === 'undefined') {
       return;
     }
 
-    let active = true;
+    const mobileMq = window.matchMedia('(max-width: 899px)');
+    let observer: IntersectionObserver | null = null;
 
-    const tick = (now: number) => {
-      if (!active) {
+    const attach = () => {
+      observer?.disconnect();
+      observer = null;
+      if (!mobileMq.matches) {
         return;
       }
 
-      if (lastFrameRef.current === null) {
-        lastFrameRef.current = now;
+      const items = Array.from(
+        list.querySelectorAll<HTMLLIElement>('[data-mobile-step]'),
+      );
+      if (items.length === 0) {
+        return;
       }
-      // Cap frame delta so tab switching never causes a huge jump
-      const dt = Math.min(100, Math.max(0, now - lastFrameRef.current));
-      lastFrameRef.current = now;
 
-      const { lengths, total } = pathMetricsRef.current;
-      if (total > 0 && lengths.length === stepCount) {
-        phaseElapsedRef.current += dt;
-
-        if (phaseRef.current === 'hold') {
-          const holdDist = lengths[fromStepRef.current] ?? 0;
-          paintAtLength(holdDist, true);
-
-          if (phaseElapsedRef.current >= HOLD_DURATION_MS) {
-            phaseElapsedRef.current = 0;
-
-            if (fromStepRef.current >= stepCount - 1) {
-              // After holding on step 5, restart cleanly from step 1
-              fromStepRef.current = 0;
-              toStepRef.current = 0;
-              phaseRef.current = 'hold';
-              setActiveStep(0);
-              paintAtLength(lengths[0] ?? 0, true);
-            } else {
-              // Begin 3s eased travel to the next circle
-              toStepRef.current = fromStepRef.current + 1;
-              phaseRef.current = 'travel';
-            }
+      observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          const topEntry = visible[0];
+          if (!topEntry) return;
+          const idx = Number(
+            (topEntry.target as HTMLElement).dataset.mobileStep,
+          );
+          if (Number.isFinite(idx) && idx !== activeStepRef.current) {
+            activeStepRef.current = idx;
+            setActiveStep(idx);
           }
-        } else {
-          // 'travel' phase
-          const startDist = lengths[fromStepRef.current] ?? 0;
-          const endDist = lengths[toStepRef.current] ?? total;
-          const t = Math.min(1, phaseElapsedRef.current / TRAVEL_DURATION_MS);
-          const eased = easeInOutCubic(t);
-          const dist = startDist + (endDist - startDist) * eased;
+        },
+        { rootMargin: '-28% 0px -48% 0px', threshold: 0 },
+      );
 
-          paintAtLength(dist, true);
-
-          if (t >= 1) {
-            // Arrived at target circle: highlight circle/label and update card
-            fromStepRef.current = toStepRef.current;
-            phaseRef.current = 'hold';
-            phaseElapsedRef.current = 0;
-            setActiveStep(toStepRef.current);
-            paintAtLength(endDist, true);
-          }
-        }
-      }
-
-      if (active) {
-        rafRef.current = window.requestAnimationFrame(tick);
-      }
+      items.forEach((item) => observer?.observe(item));
     };
 
-    rafRef.current = window.requestAnimationFrame(tick);
+    attach();
+    mobileMq.addEventListener('change', attach);
 
     return () => {
-      active = false;
-      if (rafRef.current !== null) {
-        window.cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      lastFrameRef.current = null;
+      mobileMq.removeEventListener('change', attach);
+      observer?.disconnect();
     };
-  }, [paintAtLength, shouldAdvance, stepCount]);
+  }, [stepCount]);
 
   // Keep mobile vertical line filling on scroll (no pinning)
   useGSAP(
@@ -346,60 +280,37 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
     { scope: sectionRef, dependencies: [prefersReduced] },
   );
 
-  // Clicking a step jumps the dot there immediately and continues from that step
+  // Clicking a step smooth-scrolls to that step's exact scroll position
   const handleStepClick = (index: number) => {
-    const safeIdx = Math.max(0, Math.min(stepCount - 1, index));
-    fromStepRef.current = safeIdx;
-    toStepRef.current = safeIdx;
-    phaseRef.current = 'hold';
-    phaseElapsedRef.current = 0;
-    lastFrameRef.current = null;
+    const safeIdx = clamp(index, 0, stepCount - 1);
+    const behavior: ScrollBehavior = prefersReduced ? 'auto' : 'smooth';
 
-    setActiveStep(safeIdx);
-
-    const { lengths, total } = pathMetricsRef.current;
-    const targetDist = lengths[safeIdx] ?? 0;
-
-    if (prefersReduced && !reducedPlayStarted) {
-      const path = goldPathRef.current;
-      const dot = tipDotRef.current;
-      if (path && total > 0) {
-        path.style.strokeDasharray = `${total}`;
-        path.style.strokeDashoffset = '0';
-        if (dot) {
-          const pt = path.getPointAtLength(targetDist);
-          dot.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
-          dot.style.opacity = '1';
-        }
+    if (window.matchMedia('(max-width: 899px)').matches) {
+      const targetEl = mobileListRef.current?.querySelector<HTMLElement>(
+        `[data-mobile-step="${safeIdx}"]`,
+      );
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior, block: 'center' });
       }
-      currentLengthRef.current = targetDist;
-    } else {
-      paintAtLength(targetDist, true);
-    }
-  };
-
-  const togglePause = () => {
-    if (prefersReduced) {
-      setReducedPlayStarted((prev) => {
-        const next = !prev;
-        if (next) {
-          // Ensure path and dot sync from current active step when Play starts
-          const targetDist =
-            pathMetricsRef.current.lengths[fromStepRef.current] ?? 0;
-          paintAtLength(targetDist, true);
-          lastFrameRef.current = null;
-        }
-        return next;
-      });
       return;
     }
-    setUserPaused((prev) => {
-      const next = !prev;
-      if (!next) {
-        lastFrameRef.current = null;
-      }
-      return next;
-    });
+
+    const wrapper = sectionRef.current;
+    if (!wrapper) {
+      return;
+    }
+
+    const { lengths, total } = pathMetricsRef.current;
+    const fraction =
+      total > 0 && lengths.length === stepCount
+        ? (lengths[safeIdx] ?? 0) / total
+        : safeIdx / Math.max(1, stepCount - 1);
+
+    const wrapperTopDoc = wrapper.getBoundingClientRect().top + window.scrollY;
+    const maxScroll = Math.max(0, wrapper.offsetHeight - window.innerHeight);
+    const targetY = wrapperTopDoc + fraction * maxScroll;
+
+    window.scrollTo({ top: targetY, behavior });
   };
 
   const currentStep = content.steps[activeStep] ?? content.steps[0];
@@ -411,8 +322,10 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
       data-bg-paused={bgPaused ? 'true' : 'false'}
-      className="relative isolate flex w-full scroll-mt-[72px] flex-col items-center justify-center overflow-x-clip bg-[#F9F4EE] px-5 pb-20 pt-10 text-[#0E2A20] sm:scroll-mt-[76px] sm:px-8 [@media(min-width:900px)]:min-h-[calc(100svh-76px)] [@media(min-width:900px)]:pb-[clamp(24px,3.2vh,36px)] [@media(min-width:900px)]:pt-[clamp(24px,3.8vh,40px)]"
+      className="relative w-full scroll-mt-[72px] bg-[#F9F4EE] text-[#0E2A20] overflow-x-clip sm:scroll-mt-[76px] [@media(min-width:900px)]:h-[350vh]"
     >
+      {/* Desktop pinned container (100vh sticky); flows naturally on mobile */}
+      <div className="relative isolate flex w-full flex-col items-center justify-center px-5 pb-20 pt-10 sm:px-8 [@media(min-width:900px)]:sticky [@media(min-width:900px)]:top-0 [@media(min-width:900px)]:h-screen [@media(min-width:900px)]:overflow-x-clip [@media(min-width:900px)]:pb-[clamp(14px,2.2vh,24px)] [@media(min-width:900px)]:pt-[clamp(76px,10.5vh,92px)]">
       {/* Subtle background layer: 3 drifting wave lines + 2 soft glows (transform & opacity only) */}
       <div
         aria-hidden="true"
@@ -497,17 +410,17 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       <div className="mx-auto max-w-2xl shrink-0 text-center">
         <h2
           id="how-it-works-heading"
-          className="font-[family-name:var(--font-poppins)] text-[clamp(28px,3vw,40px)] font-bold leading-[1.1] tracking-[-0.03em] text-[#0E2A20]"
+          className="font-[family-name:var(--font-poppins)] text-[clamp(26px,2.8vw,38px)] font-bold leading-[1.1] tracking-[-0.03em] text-[#0E2A20]"
         >
           {content.title}
         </h2>
-        <p className="mt-1.5 text-[15px] leading-[1.45] text-[#224F3B] sm:text-[16px]">
+        <p className="mt-1.5 text-[15px] leading-[1.4] text-[#224F3B] sm:text-[16px]">
           {content.line}
         </p>
       </div>
 
       {/* DESKTOP 5-STEP WAVE (>= 900px) — all five steps visible at all times */}
-      <div className="mt-3 hidden w-full max-w-[1060px] shrink-0 [@media(min-width:900px)]:block [@media(min-width:900px)_and_(max-height:799px)]:mt-2 [@media(min-width:900px)_and_(max-height:799px)]:max-w-[940px]">
+      <div className="mt-[clamp(6px,1.2vh,14px)] hidden w-full max-w-[min(1060px,calc(100vw-4rem),calc(39vh*1100/340))] shrink-0 [@media(min-width:900px)]:block">
         <div className="relative aspect-[1100/340] w-full">
           {/* Smooth SVG curve: wide sage track + gold line filled behind moving dot */}
           <svg
@@ -532,7 +445,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
               strokeLinecap="round"
               style={{
                 strokeDasharray: 1200,
-                strokeDashoffset: prefersReduced ? 0 : 1200,
+                strokeDashoffset: 1200,
               }}
             />
             {/* Glowing gold dot moved smoothly along exact SVG path via getPointAtLength() */}
@@ -613,38 +526,11 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         </div>
       </div>
 
-      {/* Desktop richer bottom card: pause ONLY when mouse hovers over this dark card */}
+      {/* Desktop richer bottom card (updates directly with scroll step) */}
       <div
         aria-live="polite"
-        onMouseEnter={() => setCardHovered(true)}
-        onMouseLeave={() => setCardHovered(false)}
-        className="relative mt-2 hidden h-[196px] w-full max-w-[960px] shrink-0 overflow-hidden rounded-[22px] border border-[#0E2A20]/10 bg-[#14362A] px-7 py-5 text-[#F9F4EE] shadow-[var(--shadow-soft-md)] [@media(min-width:900px)]:flex [@media(min-width:900px)]:flex-col [@media(min-width:900px)]:justify-center"
+        className="relative mt-[clamp(6px,1.2vh,12px)] hidden h-[clamp(168px,23vh,196px)] w-full max-w-[960px] shrink-0 overflow-hidden rounded-[22px] border border-[#0E2A20]/10 bg-[#14362A] px-7 py-4 text-[#F9F4EE] shadow-[var(--shadow-soft-md)] [@media(min-width:900px)]:flex [@media(min-width:900px)]:flex-col [@media(min-width:900px)]:justify-center"
       >
-        {/* Stationary compact Pause / Play control (enabled under prefers-reduced-motion) */}
-        <button
-          type="button"
-          onClick={togglePause}
-          aria-pressed={buttonPaused}
-          aria-label={
-            buttonPaused
-              ? `${content.controls.playLabel} step rotation`
-              : `${content.controls.pauseLabel} step rotation`
-          }
-          className="absolute right-5 top-5 z-10 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#F9F4EE]/18 bg-[#0E2A20]/80 px-3 text-[11.5px] font-medium text-[#DCE5DA] transition-colors hover:border-[#EFB748]/55 hover:text-[#EFB748] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EFB748]"
-        >
-          {buttonPaused ? (
-            <>
-              <Play className="h-3 w-3" aria-hidden="true" />
-              <span>{content.controls.playLabel}</span>
-            </>
-          ) : (
-            <>
-              <Pause className="h-3 w-3" aria-hidden="true" />
-              <span>{content.controls.pauseLabel}</span>
-            </>
-          )}
-        </button>
-
         <AnimatePresence mode="wait">
           <motion.div
             key={currentStep.number}
@@ -654,12 +540,12 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
             transition={
               prefersReduced
                 ? { duration: 0 }
-                : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+                : { duration: 0.25, ease: [0.22, 1, 0.36, 1] }
             }
             className="flex w-full flex-col justify-center"
           >
             {/* Card header: step number, title, description */}
-            <div className="flex items-center gap-4 pr-24">
+            <div className="flex items-center gap-4">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#EFB748]/55 bg-[#0E2A20] font-[family-name:var(--font-poppins)] text-[17px] font-bold tabular-nums text-[#EFB748]">
                 {currentStep.number}
               </span>
@@ -674,7 +560,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
             </div>
 
             {/* Three short columns: You, Mendly, What you get */}
-            <div className="mt-4 grid grid-cols-3 gap-6 border-t border-[#F9F4EE]/12 pt-3.5">
+            <div className="mt-3.5 grid grid-cols-3 gap-6 border-t border-[#F9F4EE]/12 pt-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#EFB748]">
                   {content.columns.you}
@@ -705,7 +591,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
       </div>
 
       {/* Desktop note under card */}
-      <p className="mt-3 hidden max-w-2xl text-center text-[12px] leading-[1.45] text-[#2E4A3D] [@media(min-width:900px)]:block">
+      <p className="mt-[clamp(8px,1.2vh,12px)] hidden max-w-2xl shrink-0 text-center text-[12px] leading-[1.45] text-[#2E4A3D] [@media(min-width:900px)]:block">
         {content.desktopNote}
       </p>
 
@@ -746,13 +632,23 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
                     {step.number}
                   </button>
                   <div className="min-w-0 flex-1 pt-0.5">
-                    <h3 className="font-[family-name:var(--font-poppins)] text-[17px] font-semibold leading-snug text-[#0E2A20]">
+                    <h3
+                      className={`font-[family-name:var(--font-poppins)] text-[17px] font-semibold leading-snug transition-colors duration-200 ${
+                        isCurrent ? 'text-[#0E2A20]' : 'text-[#2E4A3D]'
+                      }`}
+                    >
                       {step.title}
                     </h3>
                     <p className="mt-1 text-[14.5px] leading-[1.5] text-[#224F3B]">
                       {step.description}
                     </p>
-                    <div className="mt-2.5 rounded-[14px] border border-[#0E2A20]/10 bg-[#14362A] p-3.5 text-[#F9F4EE]">
+                    <div
+                      className={`mt-2.5 rounded-[14px] border bg-[#14362A] p-3.5 text-[#F9F4EE] transition-colors duration-200 ${
+                        isCurrent
+                          ? 'border-[#EFB748]/55 shadow-[0_0_0_1px_rgba(239,183,72,0.25)]'
+                          : 'border-[#0E2A20]/10'
+                      }`}
+                    >
                       <p className="text-[13.5px] leading-[1.45] text-[#DCE5DA]/92">
                         {step.detail}
                       </p>
@@ -793,6 +689,7 @@ export function HowItWorksWave({ content }: HowItWorksWaveProps) {
         <p className="mt-6 text-center text-[12px] leading-[1.45] text-[#2E4A3D]">
           {content.desktopNote}
         </p>
+      </div>
       </div>
     </section>
   );
