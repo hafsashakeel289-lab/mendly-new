@@ -92,7 +92,6 @@ export default function RootLayout({
             strategy="afterInteractive"
           />
         ) : null}
-        <FooterKendalAnimations />
       </body>
     </html>
   );
