@@ -3,6 +3,12 @@ export type MessagingChannel = 'telegram' | 'whatsapp' | 'either';
 export interface NavItem {
   label: string;
   href: string;
+  badge?: string;
+  children?: {
+    label: string;
+    href: string;
+    description?: string;
+  }[];
 }
 
 export interface FooterColumn {
@@ -234,7 +240,6 @@ export interface EnvironmentBandContent {
     alt: string;
   };
 }
-
 
 export interface FaqItem {
   id: string;

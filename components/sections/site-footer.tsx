@@ -71,9 +71,9 @@ export function SiteFooter({ site, seamlessTop = false }: SiteFooterProps) {
     >
       {seamlessTop ? <FooterAmbientContinuation /> : null}
       <div className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1fr] lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1fr_1fr] lg:gap-12">
           {/* Column 1: Brand, tagline, real email/phone/social links only */}
-          <div className="max-w-xs">
+          <div className="max-w-xs sm:col-span-2 lg:col-span-1">
             <Link
               href="/"
               aria-label={site.brand.name}
@@ -126,7 +126,7 @@ export function SiteFooter({ site, seamlessTop = false }: SiteFooterProps) {
             ) : null}
           </div>
 
-          {/* Columns 2–4: Product, Company, Legal */}
+          {/* Columns 2–5: Product, Company, Legal */}
           {site.footer.columns.map((column) => (
             <nav key={column.heading} aria-label={column.heading}>
               <h2 className="font-[family-name:var(--font-poppins)] text-[12px] font-semibold uppercase tracking-[0.14em] text-[#EFB748]">
