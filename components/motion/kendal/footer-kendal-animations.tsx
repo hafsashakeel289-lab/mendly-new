@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { gsap, registerGsapPlugins } from '@/components/motion/gsap-register';
 import { useReducedMotion } from '@/components/motion/use-reduced-motion';
 
 interface Star {
@@ -17,12 +18,16 @@ interface Star {
 }
 
 const STAR_COLORS = ['#EFB748', '#DCE5DA', '#F9F4EE', '#4B7D65'];
+const PIXEL_ROWS = 4;
+const PIXEL_COLS = 10;
+const PIXEL_COUNT = PIXEL_ROWS * PIXEL_COLS;
 
 export function FooterKendalAnimations() {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);
   const lineRef = useRef<HTMLDivElement>(null);
+  const pixelGridRef = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
 
   useEffect(() => {
@@ -32,12 +37,14 @@ export function FooterKendalAnimations() {
     const canvas = canvasRef.current;
     const glow = glowRef.current;
     const line = lineRef.current;
+    const pixelGrid = pixelGridRef.current;
     if (!footer || !canvas) return;
 
     const mq = window.matchMedia('(min-width: 900px)');
     const ctx = canvas.getContext('2d');
+    registerGsapPlugins();
 
-    // Find footer columns / main blocks reliably regardless of wrapper nesting
+    // Footer columns & blocks
     const navs = Array.from(footer.querySelectorAll<HTMLElement>('nav'));
     const gridParent = navs[0]?.parentElement;
     const columnBlocks = gridParent
@@ -48,14 +55,14 @@ export function FooterKendalAnimations() {
       columnBlocks.forEach((el) => {
         el.style.transition = 'none';
         el.style.opacity = '0';
-        el.style.transform = mq.matches ? 'translate3d(0, 28px, 0)' : 'translate3d(0, 10px, 0)';
-        el.style.filter = mq.matches ? 'blur(5px)' : 'none';
+        el.style.transform = mq.matches ? 'translate3d(0, 26px, 0)' : 'translate3d(0, 10px, 0)';
+        el.style.filter = mq.matches ? 'blur(4px)' : 'none';
       });
     };
 
     const setVisibleState = () => {
       columnBlocks.forEach((el, idx) => {
-        const delay = mq.matches ? idx * 90 : idx * 40;
+        const delay = mq.matches ? 120 + idx * 80 : idx * 40;
         el.style.transition = `opacity 650ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, transform 650ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, filter 650ms ease-out ${delay}ms`;
         el.style.opacity = '1';
         el.style.transform = 'translate3d(0, 0, 0)';
@@ -63,12 +70,11 @@ export function FooterKendalAnimations() {
       });
     };
 
-    // Hide initially only if footer starts below the viewport
     if (footer.getBoundingClientRect().top > window.innerHeight * 0.92) {
       setHiddenState();
     }
 
-    // Subtle hover glide on footer links (desktop)
+    // Link hover glide (desktop)
     const links = mq.matches ? Array.from(footer.querySelectorAll<HTMLElement>('a')) : [];
     const linkCleanups = links.map((a) => {
       a.style.transition = 'transform 180ms ease-out, color 180ms ease-out';
@@ -87,7 +93,51 @@ export function FooterKendalAnimations() {
       };
     });
 
-    // Stars + gold top line & radial glow synced to footer rect
+    // Pixel transition state for footer
+    let pixelTween: gsap.core.Tween | null = null;
+    let pixelDone = false;
+    let pixelSafetyTimer = 0;
+
+    const resetPixels = () => {
+      if (!pixelGrid) return;
+      pixelDone = false;
+      pixelTween?.kill();
+      window.clearTimeout(pixelSafetyTimer);
+      const tiles = Array.from(pixelGrid.querySelectorAll<HTMLElement>('[data-footer-pixel]'));
+      gsap.set(tiles, { scale: 1, opacity: 1 });
+      pixelGrid.style.display = 'none';
+    };
+
+    const playPixels = () => {
+      if (!pixelGrid || !mq.matches || pixelDone) return;
+      const tiles = Array.from(pixelGrid.querySelectorAll<HTMLElement>('[data-footer-pixel]'));
+      if (!tiles.length) return;
+
+      pixelDone = true;
+      pixelGrid.style.display = 'grid';
+      gsap.set(tiles, { scale: 1, opacity: 1 });
+
+      pixelTween = gsap.to(tiles, {
+        scale: 0,
+        opacity: 0,
+        duration: 0.34,
+        ease: 'power2.inOut',
+        stagger: {
+          amount: 0.34,
+          from: 'center',
+          grid: [PIXEL_ROWS, PIXEL_COLS],
+        },
+        onComplete: () => {
+          pixelGrid.style.display = 'none';
+        },
+      });
+
+      pixelSafetyTimer = window.setTimeout(() => {
+        pixelGrid.style.display = 'none';
+      }, 950);
+    };
+
+    // Stars + top gold line/glow + pixel overlay synced to <footer> rect
     let rafId = 0;
     let footerVisible = false;
     let tabActive = !document.hidden;
@@ -124,6 +174,13 @@ export function FooterKendalAnimations() {
 
       const rect = footer.getBoundingClientRect();
       ctx.clearRect(0, 0, w, h);
+
+      // Keep pixel overlay glued to footer bounds while dissolving
+      if (pixelGrid && pixelGrid.style.display !== 'none') {
+        pixelGrid.style.width = `${rect.width}px`;
+        pixelGrid.style.height = `${rect.height}px`;
+        pixelGrid.style.transform = `translate3d(${rect.left.toFixed(1)}px, ${rect.top.toFixed(1)}px, 0)`;
+      }
 
       const p = Math.min(1, Math.max(0, (h - rect.top) / Math.min(rect.height, 260)));
       if (line) {
@@ -190,17 +247,21 @@ export function FooterKendalAnimations() {
         if (!entry) return;
         footerVisible = entry.isIntersecting;
         if (footerVisible) {
-          window.requestAnimationFrame(setVisibleState);
+          window.requestAnimationFrame(() => {
+            setVisibleState();
+            playPixels();
+          });
           resize();
           start();
         } else {
           stop();
           if (entry.boundingClientRect.top > window.innerHeight * 0.95) {
             setHiddenState();
+            resetPixels();
           }
         }
       },
-      { threshold: 0.06 },
+      { threshold: 0.08 },
     );
 
     const onVisibility = () => {
@@ -217,6 +278,8 @@ export function FooterKendalAnimations() {
     return () => {
       stop();
       io.disconnect();
+      pixelTween?.kill();
+      window.clearTimeout(pixelSafetyTimer);
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibility);
       linkCleanups.forEach((fn) => fn());
@@ -230,13 +293,35 @@ export function FooterKendalAnimations() {
   }, [pathname, prefersReduced]);
 
   if (prefersReduced) return null;
-      return (
+
+  return (
     <>
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-30 hidden h-full w-full min-[900px]:block"
       />
+      {/* Footer-scoped Pixel Dissolve Grid */}
+      <div
+        ref={pixelGridRef}
+        aria-hidden="true"
+        style={{ display: 'none' }}
+        className="pointer-events-none fixed left-0 top-0 z-30 grid-cols-10 grid-rows-4 will-change-transform"
+      >
+        {Array.from({ length: PIXEL_COUNT }, (_, i) => (
+          <div
+            key={i}
+            data-footer-pixel=""
+            className={
+              i % 7 === 0
+                ? 'bg-[#EFB748]/25 will-change-[transform,opacity]'
+                : i % 2 === 0
+                  ? 'bg-[#0E2A20] will-change-[transform,opacity]'
+                  : 'bg-[#224F3B] will-change-[transform,opacity]'
+            }
+          />
+        ))}
+      </div>
       <div
         ref={lineRef}
         aria-hidden="true"

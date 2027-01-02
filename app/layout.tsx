@@ -1,8 +1,9 @@
-import { FooterKendalAnimations } from '@/components/motion/kendal/footer-kendal-animations';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Poppins } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
+import { DepthMotionLayer } from '@/components/motion/kendal/depth-motion-layer';
+import { FooterKendalAnimations } from '@/components/motion/kendal/footer-kendal-animations';
 import { Preloader } from '@/components/motion/preloader';
 import { SmoothScroll } from '@/components/motion/smooth-scroll';
 import { ConsentBanner } from '@/components/ui/consent-banner';
@@ -82,6 +83,7 @@ export default function RootLayout({
           <SmoothScroll>{children}</SmoothScroll>
           <Toaster />
           <ConsentBanner />
+          <DepthMotionLayer />
           <FooterKendalAnimations />
         </TooltipProvider>
         {analyticsDomain && !analyticsDomain.includes('[') ? (
